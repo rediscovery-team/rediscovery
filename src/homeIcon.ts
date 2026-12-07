@@ -3,6 +3,7 @@
 
 export const HOME_ICONS = [
   { id: 'default', name: '系統' },
+  { id: 'hunter', name: '獵' },
   { id: 'jade', name: '翠' },
   { id: 'shadow', name: '影' },
   { id: 'light', name: '光' },
