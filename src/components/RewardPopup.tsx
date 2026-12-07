@@ -1,0 +1,38 @@
+import { ATTRS, ATTR_LABEL, levelInfo } from '../game';
+import type { Reward } from '../store';
+import { Modal } from './ui';
+
+export default function RewardPopup({ title, reward, onClose, note }: { title: string; reward: Reward; onClose: () => void; note?: string }) {
+  const before = levelInfo(reward.xpBefore).level;
+  const after = levelInfo(reward.xpAfter).level;
+  const gains = ATTRS.filter((a) => (reward.statGains[a] ?? 0) > 0);
+  return (
+    <Modal onClose={onClose} title="系統通知">
+      <div className="stack" style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: 18, fontWeight: 700 }}>{title}</div>
+        {reward.xp > 0 ? (
+          <>
+            <div>
+              <div className="muted small">獲得的 XP</div>
+              <div className="big-xp glow-text">+{reward.xp}</div>
+            </div>
+            {after > before && <div className="levelup">LEVEL UP!　Lv.{before} → Lv.{after}</div>}
+            {gains.length > 0 && (
+              <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 14 }}>
+                {gains.map((a) => (
+                  <span key={a} style={{ color: ATTR_LABEL[a].color }}>
+                    {ATTR_LABEL[a].full} <b className="num">+{reward.statGains[a]}</b>
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="muted small">紀錄已儲存（今天的獎勵已經領過了）。</div>
+        )}
+        {note && <div className="small muted">{note}</div>}
+        <button className="btn primary block" onClick={onClose}>確認</button>
+      </div>
+    </Modal>
+  );
+}

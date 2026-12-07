@@ -19,6 +19,11 @@ service cloud.firestore {
       match /days/{date} {
         allow read, write: if signedIn(uid);
       }
+
+      // 工具紀錄：鍛煉、專注、日記
+      match /{tool}/{id} {
+        allow read, write: if signedIn(uid) && tool in ['workouts', 'focus', 'journals'];
+      }
     }
 
     // 其他路徑一律關閉

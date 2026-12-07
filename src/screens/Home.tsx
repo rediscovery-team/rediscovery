@@ -9,6 +9,8 @@ import HomeIconPicker from '../components/HomeIconPicker';
 import { homeIconOfAvatar } from '../data';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard from '../components/StatusCard';
+import Insights from './Insights';
+import Tools from './Tools';
 import QuestCard from '../components/QuestCard';
 import QuestEditor from '../components/QuestEditor';
 import QuantitySheet from '../components/QuantitySheet';
@@ -84,7 +86,11 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         <button className="icon-btn" onClick={() => setSettings(true)} aria-label="設定">⚙</button>
       </header>
 
-      {nav !== 'quests' ? (
+      {nav === 'insight' ? (
+        <Insights uid={uid} profile={profile} quests={quests} />
+      ) : nav === 'tools' ? (
+        <Tools uid={uid} quests={quests} />
+      ) : nav !== 'quests' ? (
         <ComingSoon tab={nav} />
       ) : (
         <>

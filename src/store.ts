@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch, deleteField,
+  query, orderBy, limit,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import {
@@ -9,6 +10,7 @@ import {
   type Attr, type DayEntry, type DayLog, type Profile, type Quest, type SettleResult,
 } from './game';
 import type { QuestTemplate } from './data';
+import type { Stats } from './game';
 
 const userRef = (uid: string) => doc(db, 'users', uid);
 const questsRef = (uid: string) => collection(db, 'users', uid, 'quests');
@@ -188,5 +190,97 @@ export async function settle(
       dayStreak: streak.dayStreak,
       activeDates: streak.activeDates,
     };
+  });
+}
+
+// ---------- 洞察：所有日紀錄 ----------
+
+export function useDays(uid: string) {
+  const [days, setDays] = useState<Record<string, DayLog> | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(collection(db, 'users', uid, 'days'), (s) => {
+        const out: Record<string, DayLog> = {};
+        s.docs.forEach((d) => { out[d.id] = d.data() as DayLog; });
+        setDays(out);
+      }),
+    [uid],
+  );
+  return days;
+}
+
+/** 讀取某個子集合最近的紀錄 */
+export function useRecent<T>(uid: string, name: 'workouts' | 'focus' | 'journals', field: string, n = 30) {
+  const [items, setItems] = useState<(T & { id: string })[] | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'users', uid, name), orderBy(field, 'desc'), limit(n)), (s) =>
+        setItems(s.docs.map((d) => ({ ...(d.data() as T), id: d.id }))),
+      ),
+    [uid, name, field, n],
+  );
+  return items;
+}
+
+// ---------- 工具：給 XP 並存紀錄 ----------
+
+export interface Reward {
+  xp: number;
+  statGains: Partial<Stats>;
+  xpBefore: number;
+  xpAfter: number;
+}
+
+/**
+ * 一次寫入：紀錄文件 + 玩家 XP／屬性。
+ * once = true 時，同一份文件只會給一次 XP（例如每天的日記）。
+ */
+export async function recordWithReward(
+  uid: string,
+  path: [string, string],
+  data: Record<string, unknown>,
+  xp: number,
+  statGains: Partial<Stats>,
+  once = false,
+): Promise<Reward> {
+  return runTransaction(db, async (tx) => {
+    const pRef = userRef(uid);
+    const rRef = doc(db, 'users', uid, path[0], path[1]);
+    const pSnap = await tx.get(pRef);
+    const rSnap = await tx.get(rRef);
+    const profile = pSnap.data() as Profile;
+    const already = once && rSnap.exists() && (rSnap.data() as { rewarded?: boolean }).rewarded;
+    const gain = already ? 0 : xp;
+    tx.set(rRef, { ...data, rewarded: true }, { merge: true });
+    if (gain > 0) {
+      tx.update(pRef, { xp: profile.xp + gain, stats: addStats(profile.stats, statGains) });
+    }
+    return { xp: gain, statGains: gain ? statGains : {}, xpBefore: profile.xp, xpAfter: profile.xp + gain };
+  });
+}
+
+/**
+ * 工具完成後，自動把名稱相符的今日任務打勾（例如寫完日記 → 「寫日記」任務完成）。
+ * 只動「今天、還沒結算、還沒處理」的任務；回傳打勾的任務名稱。
+ */
+export async function autoCompleteQuests(uid: string, quests: Quest[], keywords: RegExp): Promise<string[]> {
+  const date = todayKey();
+  const matched = quests.filter((q) => keywords.test(q.title) && !q.target);
+  if (!matched.length) return [];
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(dayRef(uid, date));
+    const day: DayLog = snap.exists() ? (snap.data() as DayLog) : { entries: {}, settled: false };
+    if (day.settled) return [];
+    const done: string[] = [];
+    const entries = { ...day.entries };
+    for (const q of matched) {
+      const e = entries[q.id];
+      if (!e || e.status === 'pending') {
+        entries[q.id] = { status: 'done' };
+        done.push(q.title);
+      }
+    }
+    if (done.length) tx.set(dayRef(uid, date), { entries, settled: false }, { merge: true });
+    return done;
   });
 }

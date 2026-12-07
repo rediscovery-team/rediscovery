@@ -56,15 +56,13 @@ export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: Na
   );
 }
 
-const SOON: Record<Exclude<NavKey, 'quests'>, { title: string; items: string[]; ver: string }> = {
-  insight: { title: '洞察', items: ['數字概覽與每週完成率', '各習慣完成率', '66 天旅程章節', '職業判定'], ver: 'MVP 下一輪' },
-  tools: { title: '工具', items: ['鍛煉追蹤', '專注計時器', '日記', '呼吸／冥想', '卡路里', '健康資訊庫'], ver: 'MVP 下一輪起' },
+const SOON: Record<Exclude<NavKey, 'quests' | 'insight' | 'tools'>, { title: string; items: string[]; ver: string }> = {
   season: { title: '賽季', items: ['成就圖鑑', '月賽季段位', '排行榜', '賽季獎勵'], ver: 'V1.1' },
   friends: { title: '好友', items: ['好友列表', '動態牆', '好友連續打卡', '訪客通行證'], ver: 'V1.1' },
   shop: { title: '商店', items: ['頭像與外框', '主題', 'Pro 訂閱'], ver: 'V2' },
 };
 
-export function ComingSoon({ tab }: { tab: Exclude<NavKey, 'quests'> }) {
+export function ComingSoon({ tab }: { tab: Exclude<NavKey, 'quests' | 'insight' | 'tools'> }) {
   const s = SOON[tab];
   return (
     <div className="sys stack" style={{ marginTop: 24 }}>
