@@ -21,6 +21,10 @@
 - 日記：每日提問、5 種心情、時間線；每天一次 +25 XP
 - 工具完成後，名稱相符的今日任務會自動打勾（例如寫完日記 →「寫日記」）
 
+## 進度與協作
+
+- 進度看 [`docs/WBS.md`](docs/WBS.md)；協作規則看 [`CLAUDE.md`](CLAUDE.md)
+
 ## 技術
 
 - Vite + React + TypeScript
