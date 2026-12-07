@@ -1,0 +1,113 @@
+import { useState, type FormEvent } from 'react';
+import {
+  createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+} from 'firebase/auth';
+import { auth, googleProvider } from '../firebase';
+
+const ERRORS: Record<string, string> = {
+  'auth/invalid-credential': 'Email 或密碼不正確',
+  'auth/invalid-email': 'Email 格式不正確',
+  'auth/email-already-in-use': '這個 Email 已經註冊過了，請直接登入',
+  'auth/weak-password': '密碼至少要 6 個字元',
+  'auth/too-many-requests': '嘗試太多次了，請稍後再試',
+  'auth/popup-closed-by-user': '登入視窗被關閉了',
+  'auth/unauthorized-domain': '這個網址還沒加入 Firebase 允許的網域',
+};
+
+function message(e: unknown) {
+  const code = (e as { code?: string })?.code ?? '';
+  return ERRORS[code] ?? '發生錯誤，請再試一次';
+}
+
+export default function Login() {
+  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await fn();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    run(() =>
+      mode === 'in'
+        ? signInWithEmailAndPassword(auth, email, password)
+        : createUserWithEmailAndPassword(auth, email, password),
+    );
+  }
+
+  return (
+    <div className="center">
+      <div className="stack" style={{ width: 'min(400px, 100%)' }}>
+        <div style={{ textAlign: 'center', marginBottom: 8 }}>
+          <div className="num glow-text" style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.18em' }}>
+            REDISCOVERY
+          </div>
+          <div className="muted" style={{ marginTop: 6 }}>把人生變成一場升級遊戲</div>
+        </div>
+
+        <div className="sys stack">
+          <div className="sys-title">系統通知</div>
+          <div style={{ lineHeight: 1.7 }}>
+            你已獲得成為<b className="glow-text">「玩家」</b>的資格。
+            <br />
+            登入以接受每日任務。
+          </div>
+
+          <button className="btn primary block" disabled={busy} onClick={() => run(() => signInWithPopup(auth, googleProvider))}>
+            使用 Google 登入
+          </button>
+
+          <div className="row muted small" style={{ justifyContent: 'center' }}>— 或使用 Email —</div>
+
+          <form className="stack" onSubmit={submit}>
+            <div className="field">
+              <label htmlFor="email">EMAIL</label>
+              <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="pw">密碼</label>
+              <input
+                id="pw" className="input" type="password" required minLength={6}
+                autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+                value={password} onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            {error && <div className="error">{error}</div>}
+            {info && <div className="small" style={{ color: 'var(--ok)' }}>{info}</div>}
+            <button className="btn block" disabled={busy} type="submit">
+              {mode === 'in' ? '登入' : '註冊並覺醒'}
+            </button>
+          </form>
+
+          <div className="row between small">
+            <button className="btn ghost sm" type="button" onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>
+              {mode === 'in' ? '還沒有帳號？註冊' : '已經有帳號？登入'}
+            </button>
+            {mode === 'in' && (
+              <button
+                className="btn ghost sm" type="button" disabled={!email || busy}
+                onClick={() => run(async () => { await sendPasswordResetEmail(auth, email); setInfo('重設密碼的信已寄出'); })}
+              >
+                忘記密碼
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

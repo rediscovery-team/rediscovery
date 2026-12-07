@@ -1,0 +1,205 @@
+import { useMemo, useState } from 'react';
+import { signOut } from 'firebase/auth';
+import { auth } from '../firebase';
+import {
+  CHALLENGE_DAYS, addDays, dayNumber, liveDayStreak, todayKey, type DayEntry, type Profile, type Quest,
+} from '../game';
+import { addQuest, archiveQuest, setEntry, settle, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
+import StatusCard from '../components/StatusCard';
+import QuestCard from '../components/QuestCard';
+import QuestEditor from '../components/QuestEditor';
+import QuantitySheet from '../components/QuantitySheet';
+import SettlePopup from '../components/SettlePopup';
+import { BottomNav, ComingSoon, Modal, type NavKey } from '../components/ui';
+
+type Tab = 'todo' | 'done' | 'skipped';
+
+function bucket(e?: DayEntry): Tab {
+  if (!e || e.status === 'pending') return 'todo';
+  return e.status === 'skipped' ? 'skipped' : 'done';
+}
+
+export default function Home({ uid, profile }: { uid: string; profile: Profile }) {
+  const today = todayKey();
+  const [nav, setNav] = useState<NavKey>('quests');
+  const [date, setDate] = useState(today);
+  const [tab, setTab] = useState<Tab>('todo');
+  const [editing, setEditing] = useState<Quest | 'new' | null>(null);
+  const [counting, setCounting] = useState<Quest | null>(null);
+  const [result, setResult] = useState<SettleOutcome | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const quests = useQuests(uid);
+  const day = useDay(uid, date);
+  const entries = day?.entries ?? {};
+
+  const n = dayNumber(profile.challengeStart, date);
+  const isToday = date === today;
+  const editable = !!day && !day.settled && (isToday || date === addDays(today, -1)) && date >= profile.challengeStart;
+  // 結算過的日子，只顯示當天有紀錄的任務
+  const shown = day?.settled ? quests.filter((q) => entries[q.id]) : quests;
+
+  const groups = useMemo(() => {
+    const g: Record<Tab, Quest[]> = { todo: [], done: [], skipped: [] };
+    for (const q of shown) g[bucket(entries[q.id])].push(q);
+    return g;
+  }, [shown, entries]);
+
+  async function act(fn: () => Promise<unknown>) {
+    setError('');
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '操作失敗，請再試一次');
+    }
+  }
+
+  async function doSettle(skipRemaining: boolean) {
+    if (skipRemaining && !confirm(`剩下的 ${groups.todo.length} 個任務會標記為跳過，確定要結算嗎？`)) return;
+    setBusy(true);
+    await act(async () => setResult(await settle(uid, date, quests, skipRemaining)));
+    setBusy(false);
+  }
+
+  const streak = liveDayStreak(profile, today);
+
+  return (
+    <div className="app">
+      <header className="row between">
+        <div className="chips">
+          <span className={`chip ${streak > 0 ? 'hot' : ''}`} title="連續天數">🔥 <span className="num">{streak}</span></span>
+          <span className="chip" title="累積經驗值">✦ <span className="num">{profile.xp.toLocaleString()}</span> XP</span>
+        </div>
+        <button className="icon-btn" onClick={() => setSettings(true)} aria-label="設定">⚙</button>
+      </header>
+
+      {nav !== 'quests' ? (
+        <ComingSoon tab={nav} />
+      ) : (
+        <>
+          <div className="day-head">
+            <div>
+              <div className="day-big">
+                第 <span className="num">{n}</span> 天<small className="num">/ {CHALLENGE_DAYS}</small>
+              </div>
+              <div className="small muted" style={{ marginTop: 6 }}>
+                {n > CHALLENGE_DAYS ? '66 天挑戰已完成，繼續升級吧！' : isToday ? '今日任務已發布' : date}
+              </div>
+            </div>
+            <div className="row">
+              <button className="icon-btn" disabled={date <= profile.challengeStart} onClick={() => setDate(addDays(date, -1))} aria-label="前一天">‹</button>
+              <button className="icon-btn" disabled={isToday} onClick={() => setDate(addDays(date, 1))} aria-label="後一天">›</button>
+            </div>
+          </div>
+
+          <StatusCard profile={profile} />
+
+          <div className="tabs">
+            <button className={`tab ${tab === 'todo' ? 'on' : ''}`} onClick={() => setTab('todo')}>待辦<em>{groups.todo.length}</em></button>
+            <button className={`tab ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>完成<em>{groups.done.length}</em></button>
+            <button className={`tab ${tab === 'skipped' ? 'on' : ''}`} onClick={() => setTab('skipped')}>已跳過<em>{groups.skipped.length}</em></button>
+            <span className="grow" />
+            <button className="icon-btn" onClick={() => setEditing('new')} aria-label="新增任務">＋</button>
+          </div>
+
+          {day?.settled && (
+            <div className="sys small" style={{ marginBottom: 12, padding: 12 }}>
+              這一天已結算：獲得 <b className="num glow-text">+{day.xpGained ?? 0} XP</b>
+              {day.allClear ? '（全數完成）' : ''}
+            </div>
+          )}
+          {day && !day.settled && !editable && (
+            <div className="sys small muted" style={{ marginBottom: 12, padding: 12 }}>這一天沒有結算，只能查看。</div>
+          )}
+          {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
+
+          {!day ? (
+            <div className="empty">讀取中…</div>
+          ) : groups[tab].length === 0 ? (
+            <div className="empty">
+              {tab === 'todo'
+                ? quests.length === 0 ? '還沒有任務，按右上角＋新增第一個任務。' : '待辦全部清空了！'
+                : tab === 'done' ? '還沒有完成的任務。' : '沒有跳過的任務。'}
+            </div>
+          ) : (
+            groups[tab].map((q) => (
+              <QuestCard
+                key={q.id}
+                quest={q}
+                entry={entries[q.id]}
+                date={date}
+                locked={!editable}
+                onCheck={() => (q.target ? setCounting(q) : act(() => setEntry(uid, date, q.id, { status: 'done' })))}
+                onPartial={() => act(() => setEntry(uid, date, q.id, { status: 'partial' }))}
+                onSkip={() => act(() => setEntry(uid, date, q.id, { status: 'skipped' }))}
+                onUndo={() => act(() => setEntry(uid, date, q.id, null))}
+                onEdit={() => setEditing(q)}
+              />
+            ))
+          )}
+
+          {editable && quests.length > 0 && (
+            <div className="settle-bar">
+              <div className="row between">
+                <div className="small">
+                  <span className="chip" style={{ padding: '2px 8px', marginRight: 8 }}>第 {n} 天</span>
+                  {groups.todo.length > 0 ? `還有 ${groups.todo.length} 個待辦` : '可以結算了'}
+                </div>
+                <button className="btn primary sm" disabled={busy || groups.todo.length > 0} onClick={() => doSettle(false)}>
+                  結算今日
+                </button>
+              </div>
+              {groups.todo.length > 0 && (
+                <button className="btn ghost sm" style={{ marginTop: 8, color: '#fdba74', borderColor: 'transparent', padding: 0 }} disabled={busy} onClick={() => doSettle(true)}>
+                  跳過剩餘任務並結算 →
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      <BottomNav value={nav} onChange={setNav} />
+
+      {editing && (
+        <QuestEditor
+          quest={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onSave={(d) => (editing === 'new' ? addQuest(uid, d, quests.length) : updateQuest(uid, editing.id, d))}
+          onArchive={editing === 'new' ? undefined : () => archiveQuest(uid, editing.id)}
+        />
+      )}
+
+      {counting && (
+        <QuantitySheet
+          quest={counting}
+          current={entries[counting.id]?.progress ?? 0}
+          onClose={() => setCounting(null)}
+          onSave={(total, finish) => {
+            const q = counting;
+            setCounting(null);
+            const status = total >= (q.target ?? 1) ? 'done' : finish ? 'partial' : 'pending';
+            act(() => setEntry(uid, date, q.id, { status, progress: total }));
+          }}
+        />
+      )}
+
+      {result && <SettlePopup result={result} date={date} onClose={() => setResult(null)} />}
+
+      {settings && (
+        <Modal onClose={() => setSettings(false)} title="設定">
+          <div className="stack">
+            <div className="small muted">
+              玩家：{profile.name}<br />
+              挑戰開始：{profile.challengeStart}<br />
+              最長連續：{profile.bestDayStreak} 天
+            </div>
+            <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

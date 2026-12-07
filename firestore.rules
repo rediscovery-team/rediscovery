@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // 每位玩家只能讀寫自己的資料
+    match /users/{uid} {
+      allow read, write: if signedIn(uid);
+
+      match /quests/{questId} {
+        allow read, delete: if signedIn(uid);
+        allow create, update: if signedIn(uid)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 60;
+      }
+
+      match /days/{date} {
+        allow read, write: if signedIn(uid);
+      }
+    }
+
+    // 其他路徑一律關閉
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
