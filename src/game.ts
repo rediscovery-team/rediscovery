@@ -72,6 +72,10 @@ export interface Profile {
   onboarded: boolean;
   createdAt: number;
   homeIcon?: string; // 主畫面圖示
+  reminderOn?: boolean; // 每日提醒推播
+  reminderHour?: number; // 當地幾點（0–23）
+  reminderTz?: string; // 時區，例如 Asia/Taipei
+  lastReminder?: string; // 最後一次送出提醒的日期（排程用，避免重複）
 }
 
 // ---------- 日期 ----------

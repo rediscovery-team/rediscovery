@@ -1,0 +1,35 @@
+name: Daily reminders
+
+# 每小時 :55 執行，送出「下一個整點」的每日提醒（GitHub 排程可能晚幾分鐘）
+on:
+  schedule:
+    - cron: '55 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'normal = 依設定時間送；test = 立刻送測試通知給所有已開啟的裝置'
+        type: choice
+        options: [test, normal]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Send reminders
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node --experimental-strip-types --no-warnings scripts/send-reminders.ts ${{ github.event.inputs.mode == 'test' && '--test' || '' }}

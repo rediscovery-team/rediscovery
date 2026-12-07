@@ -21,6 +21,13 @@
 - 日記：每日提問、5 種心情、時間線；每天一次 +25 XP
 - 工具完成後，名稱相符的今日任務會自動打勾（例如寫完日記 →「寫日記」）
 
+## 每日提醒推播
+
+- 玩家在「設定 → 每日提醒」選時間並開啟；iPhone 需 iOS 16.4 以上，且要先「加入主畫面」從圖示打開
+- 推播權杖存在 `users/{uid}/pushTokens/{token}`
+- `.github/workflows/reminders.yml` 每小時 :55 執行 `scripts/send-reminders.ts`，送出下一個整點的提醒（內容：第幾天、今天剩幾個任務、連續天數）
+- 立刻測試：GitHub → Actions → Daily reminders → Run workflow（mode 選 test），會送測試通知給所有已開啟的裝置
+
 ## 進度與協作
 
 - 進度看 [`docs/WBS.md`](docs/WBS.md)；協作規則看 [`CLAUDE.md`](CLAUDE.md)
@@ -50,6 +57,7 @@ users/{uid}/days/{YYYY-MM-DD}  當日紀錄：每個任務的狀態與進度、�
 users/{uid}/workouts/{id}   鍛煉紀錄
 users/{uid}/focus/{id}      專注紀錄
 users/{uid}/journals/{date} 日記
+users/{uid}/pushTokens/{token} 推播裝置
 ```
 
 權限規則在 `firestore.rules`：每位玩家只能讀寫自己的資料。

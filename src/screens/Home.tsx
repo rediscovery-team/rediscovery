@@ -6,6 +6,8 @@ import {
 } from '../game';
 import { addQuest, archiveQuest, setEntry, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
 import HomeIconPicker from '../components/HomeIconPicker';
+import ReminderSettings from '../components/ReminderSettings';
+import { enablePush, pushState } from '../push';
 import { homeIconOfAvatar } from '../data';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard from '../components/StatusCard';
@@ -33,6 +35,14 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [counting, setCounting] = useState<Quest | null>(null);
   const [result, setResult] = useState<SettleOutcome | null>(null);
   const [settings, setSettings] = useState(false);
+
+  // 推播權杖會過期：每次打開 App 時，若已開啟提醒就悄悄更新一次
+  useEffect(() => {
+    if (profile.reminderOn === false) return;
+    pushState().then((st) => {
+      if (st === 'on') enablePush(uid).catch(() => {});
+    });
+  }, [uid, profile.reminderOn]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -216,6 +226,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               initial={homeIconOfAvatar(profile.avatar) ?? undefined}
               onPicked={(id) => act(() => updateProfile(uid, id === 'default' ? { homeIcon: id } : { homeIcon: id, avatar: `p-${id}` }))}
             />
+            <ReminderSettings uid={uid} profile={profile} />
             <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
           </div>
         </Modal>

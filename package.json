@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test tests/game.test.ts tests/insights.test.ts tests/tools.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test tests/game.test.ts tests/insights.test.ts tests/tools.test.ts tests/reminder.test.ts",
+    "reminders": "node --experimental-strip-types --no-warnings scripts/send-reminders.ts"
   },
   "dependencies": {
     "firebase": "^11.0.0",
@@ -20,6 +21,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "firebase-admin": "^13.0.0"
   }
 }
