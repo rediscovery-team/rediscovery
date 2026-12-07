@@ -5,7 +5,7 @@ export function Avatar({ id, size = 'lg' }: { id: string; size?: 'lg' | 'sm' }) 
   const a = avatarOf(id);
   return (
     <div className={`avatar ${size === 'sm' ? 'sm' : ''}`} style={{ background: `linear-gradient(135deg, ${a.from}, ${a.to})` }}>
-      {a.glyph}
+      {a.img ? <img src={a.img} alt="" className="avatar-img" /> : a.glyph}
     </div>
   );
 }

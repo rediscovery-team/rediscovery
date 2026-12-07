@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
-import { AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES } from '../data';
+import { PICKABLE_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, homeIconOfAvatar } from '../data';
+import { applyHomeIcon, type HomeIconId } from '../homeIcon';
 import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, initialStats, type Attr } from '../game';
 import { completeAwakening } from '../store';
 import { Avatar } from '../components/ui';
@@ -11,7 +12,7 @@ const STEPS = 4;
 export default function Awakening({ uid }: { uid: string }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(auth.currentUser?.displayName?.slice(0, 20) ?? '');
-  const [avatar, setAvatar] = useState<string>(AVATARS[0].id);
+  const [avatar, setAvatar] = useState<string>(PICKABLE_AVATARS[0].id);
   const [answers, setAnswers] = useState<Partial<Record<Attr, number>>>({});
   const [picked, setPicked] = useState<string[]>(['wake', 'water', 'read']);
   const [busy, setBusy] = useState(false);
@@ -24,6 +25,8 @@ export default function Awakening({ uid }: { uid: string }) {
     setBusy(true);
     setError('');
     try {
+      const icon = homeIconOfAvatar(avatar);
+      if (icon) applyHomeIcon(icon as HomeIconId);
       await completeAwakening(uid, {
         name,
         avatar,
@@ -67,9 +70,9 @@ export default function Awakening({ uid }: { uid: string }) {
               <input id="name" className="input" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder="你的名字" />
             </div>
             <div className="field">
-              <label>選擇你的徽章（每個徽章獲得的 XP 都一樣）</label>
+              <label>選擇你的角色（每個角色獲得的 XP 都一樣，也會是主畫面圖示）</label>
               <div className="avatars">
-                {AVATARS.map((a) => (
+                {PICKABLE_AVATARS.map((a) => (
                   <button key={a.id} className={`avatar-pick ${avatar === a.id ? 'on' : ''}`} onClick={() => setAvatar(a.id)} aria-label={a.glyph}>
                     <Avatar id={a.id} size="sm" />
                   </button>

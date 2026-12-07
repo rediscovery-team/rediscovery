@@ -4,8 +4,10 @@ import {
   onInstallAvailable, platform, promptInstall, type HomeIconId,
 } from '../homeIcon';
 
-export default function HomeIconPicker({ onPicked }: { onPicked?: (id: HomeIconId) => void }) {
-  const [picked, setPicked] = useState<HomeIconId>(currentHomeIcon());
+export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: HomeIconId) => void; initial?: string }) {
+  const [picked, setPicked] = useState<HomeIconId>(
+    HOME_ICONS.some((i) => i.id === initial) ? (initial as HomeIconId) : currentHomeIcon(),
+  );
   const [canInstall, setCanInstall] = useState(canPromptInstall());
   const [done, setDone] = useState(false);
   const standalone = isStandalone();
@@ -21,7 +23,7 @@ export default function HomeIconPicker({ onPicked }: { onPicked?: (id: HomeIconI
 
   return (
     <div className="stack">
-      <div className="small muted">選一個圖示，再把 Rediscovery 加入手機主畫面。</div>
+      <div className="small muted">選一個角色：它會是你在遊戲裡的頭像，也是加入手機主畫面時的圖示（「系統」只換主畫面圖示）。</div>
       <div className="icon-grid">
         {HOME_ICONS.map((i) => (
           <button

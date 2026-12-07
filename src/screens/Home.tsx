@@ -6,6 +6,7 @@ import {
 } from '../game';
 import { addQuest, archiveQuest, setEntry, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
 import HomeIconPicker from '../components/HomeIconPicker';
+import { homeIconOfAvatar } from '../data';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard from '../components/StatusCard';
 import QuestCard from '../components/QuestCard';
@@ -102,7 +103,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
             </div>
           </div>
 
-          <StatusCard profile={profile} />
+          <StatusCard profile={profile} onEditAvatar={() => setSettings(true)} />
 
           <div className="tabs">
             <button className={`tab ${tab === 'todo' ? 'on' : ''}`} onClick={() => setTab('todo')}>待辦<em>{groups.todo.length}</em></button>
@@ -204,8 +205,11 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               挑戰開始：{profile.challengeStart}<br />
               最長連續：{profile.bestDayStreak} 天
             </div>
-            <div style={{ fontWeight: 700, marginTop: 4 }}>主畫面圖示</div>
-            <HomeIconPicker onPicked={(id) => act(() => updateProfile(uid, { homeIcon: id }))} />
+            <div style={{ fontWeight: 700, marginTop: 4 }}>角色形象</div>
+            <HomeIconPicker
+              initial={homeIconOfAvatar(profile.avatar) ?? undefined}
+              onPicked={(id) => act(() => updateProfile(uid, id === 'default' ? { homeIcon: id } : { homeIcon: id, avatar: `p-${id}` }))}
+            />
             <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
           </div>
         </Modal>

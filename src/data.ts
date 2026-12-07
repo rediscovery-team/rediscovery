@@ -1,7 +1,21 @@
 import type { Attr, Difficulty } from './game';
 
-/** 原創獵人徽章（不使用任何既有作品的角色） */
-export const AVATARS = [
+/** 玩家頭像：角色插圖＋文字徽章 */
+export interface AvatarDef {
+  id: string;
+  glyph: string;
+  from: string;
+  to: string;
+  img?: string;
+}
+
+export const AVATARS: AvatarDef[] = [
+  { id: 'p-hunter', glyph: '獵', from: '#38bdf8', to: '#1e3a8a', img: '/icons/hunter-180.png' },
+  { id: 'p-jade', glyph: '翠', from: '#34d399', to: '#065f46', img: '/icons/jade-180.png' },
+  { id: 'p-shadow', glyph: '影', from: '#a78bfa', to: '#312e81', img: '/icons/shadow-180.png' },
+  { id: 'p-light', glyph: '光', from: '#facc15', to: '#854d0e', img: '/icons/light-180.png' },
+  { id: 'p-holy', glyph: '聖', from: '#fde68a', to: '#78350f', img: '/icons/holy-180.png' },
+  { id: 'p-flame', glyph: '焰', from: '#fb923c', to: '#9a3412', img: '/icons/flame-180.png' },
   { id: 'blade', glyph: '劍', from: '#0ea5e9', to: '#1e3a8a' },
   { id: 'shield', glyph: '盾', from: '#22d3ee', to: '#0f766e' },
   { id: 'bow', glyph: '弓', from: '#a3e635', to: '#166534' },
@@ -10,7 +24,15 @@ export const AVATARS = [
   { id: 'thunder', glyph: '雷', from: '#facc15', to: '#854d0e' },
   { id: 'shadow', glyph: '影', from: '#a78bfa', to: '#312e81' },
   { id: 'moon', glyph: '月', from: '#e2e8f0', to: '#334155' },
-] as const;
+];
+
+/** 選得到的頭像（角色插圖）；舊的文字徽章只保留給已經選過的玩家顯示 */
+export const PICKABLE_AVATARS = AVATARS.filter((a) => a.img);
+
+/** 頭像對應的主畫面圖示 id，例如 p-jade → jade */
+export function homeIconOfAvatar(avatarId: string): string | null {
+  return avatarId.startsWith('p-') ? avatarId.slice(2) : null;
+}
 
 export function avatarOf(id: string) {
   return AVATARS.find((a) => a.id === id) ?? AVATARS[0];

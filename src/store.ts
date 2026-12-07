@@ -96,6 +96,7 @@ export async function completeAwakening(
     activeDates: [],
     onboarded: true,
     createdAt: Date.now(),
+    ...(input.avatar.startsWith('p-') ? { homeIcon: input.avatar.slice(2) } : {}),
   };
   const batch = writeBatch(db);
   input.templates.forEach((t, i) => batch.set(doc(questsRef(uid)), newQuestData(t, i)));

@@ -1,7 +1,7 @@
 import { ATTRS, ATTR_LABEL, levelInfo, rankOf, type Profile } from '../game';
 import { Avatar } from './ui';
 
-export default function StatusCard({ profile }: { profile: Profile }) {
+export default function StatusCard({ profile, onEditAvatar }: { profile: Profile; onEditAvatar?: () => void }) {
   const { level, into, needed } = levelInfo(profile.xp);
   const filled = Math.floor((into / needed) * 10);
   const scale = Math.max(50, ...ATTRS.map((a) => profile.stats[a]));
@@ -34,7 +34,10 @@ export default function StatusCard({ profile }: { profile: Profile }) {
         </div>
       </div>
       <div>
-        <Avatar id={profile.avatar} />
+        <button className="avatar-btn" onClick={onEditAvatar} aria-label="更換角色形象">
+          <Avatar id={profile.avatar} />
+          <span className="edit" aria-hidden>✎</span>
+        </button>
         <div className="rank">{rankOf(level)} 級</div>
       </div>
     </section>
