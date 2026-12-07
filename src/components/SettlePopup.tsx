@@ -1,6 +1,7 @@
 import { ATTRS, ATTR_LABEL, levelInfo, rankOf, weekDates, ALL_CLEAR_BONUS } from '../game';
 import type { SettleOutcome } from '../store';
 import { Modal } from './ui';
+import RankUp from './RankUp';
 
 const WEEKDAY = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -26,7 +27,7 @@ export default function SettlePopup({ result, date, onClose }: { result: SettleO
         {after > before && (
           <div className="levelup">LEVEL UP!　Lv.{before} → Lv.{after}</div>
         )}
-        {rankUp && <div className="glow-text" style={{ fontWeight: 800 }}>獵人等級晉升：{rankOf(after)} 級</div>}
+        {rankUp && <RankUp before={before} after={after} />}
 
         {gains.length > 0 && (
           <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 14 }}>

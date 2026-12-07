@@ -5,7 +5,8 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 // 網頁版 Firebase 設定本來就會公開在前端，安全性靠 Firestore 規則把關
 const firebaseConfig = {
   apiKey: 'AIzaSyCJRWjiW8XmPFTevNp2r_9lUFNeHsoAC4k',
-  authDomain: 'rediscovery-c26c8.firebaseapp.com',
+  // 用自己的網域處理登入，Safari／iPhone 的跨網站追蹤保護才不會讓 Google 登入失敗
+  authDomain: location.hostname === 'rediscovery.web.app' ? 'rediscovery.web.app' : 'rediscovery-c26c8.firebaseapp.com',
   projectId: 'rediscovery-c26c8',
   storageBucket: 'rediscovery-c26c8.firebasestorage.app',
   messagingSenderId: '932625322401',

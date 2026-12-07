@@ -20,9 +20,9 @@ service cloud.firestore {
         allow read, write: if signedIn(uid);
       }
 
-      // 工具紀錄：鍛煉、專注、日記；推播裝置
+      // 工具紀錄：鍛煉、專注、日記（含照片語音）；推播裝置
       match /{tool}/{id} {
-        allow read, write: if signedIn(uid) && tool in ['workouts', 'focus', 'journals', 'pushTokens'];
+        allow read, write: if signedIn(uid) && tool in ['workouts', 'focus', 'journals', 'journalMedia', 'pushTokens'];
       }
     }
 

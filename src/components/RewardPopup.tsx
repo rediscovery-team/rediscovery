@@ -1,6 +1,7 @@
 import { ATTRS, ATTR_LABEL, levelInfo } from '../game';
 import type { Reward } from '../store';
 import { Modal } from './ui';
+import RankUp from './RankUp';
 
 export default function RewardPopup({ title, reward, onClose, note }: { title: string; reward: Reward; onClose: () => void; note?: string }) {
   const before = levelInfo(reward.xpBefore).level;
@@ -17,6 +18,7 @@ export default function RewardPopup({ title, reward, onClose, note }: { title: s
               <div className="big-xp glow-text">+{reward.xp}</div>
             </div>
             {after > before && <div className="levelup">LEVEL UP!　Lv.{before} → Lv.{after}</div>}
+            <RankUp before={before} after={after} />
             {gains.length > 0 && (
               <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 14 }}>
                 {gains.map((a) => (

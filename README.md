@@ -21,9 +21,17 @@
 - 日記：每日提問、5 種心情、時間線；每天一次 +25 XP
 - 工具完成後，名稱相符的今日任務會自動打勾（例如寫完日記 →「寫日記」）
 
+## 第三輪（MVP 補完）
+
+- 任務卡：原創線條插圖；右滑完成、左滑「部分完成／跳過」
+- 段位晉升演出、成就解鎖動畫
+- 設定：玩家名稱、5 種主題色（系統藍／暗影紫／赤焰紅／翠綠／黃金）、每日提醒、重看新手導覽
+- 新手導覽（7 步）
+- 日記：照片（自動壓縮）與 30 秒語音，存在 `users/{uid}/journalMedia/{date}`
+
 ## 成就
 
-- 22 個成就（`src/achievements.ts`），解鎖時跳出通知並給 XP（銅 20／銀 50／金 100／傳說 200）
+- 23 個成就（`src/achievements.ts`），解鎖時跳出通知並給 XP（銅 20／銀 50／金 100／傳說 200）
 - 「賽季」分頁顯示成就圖鑑；累計數字存在 `users/{uid}.counters`，舊玩家第一次打開會自動從歷史紀錄補算
 
 ## 每日提醒推播
@@ -62,6 +70,7 @@ users/{uid}/days/{YYYY-MM-DD}  當日紀錄：每個任務的狀態與進度、�
 users/{uid}/workouts/{id}   鍛煉紀錄
 users/{uid}/focus/{id}      專注紀錄
 users/{uid}/journals/{date} 日記
+users/{uid}/journalMedia/{date} 日記照片與語音
 users/{uid}/pushTokens/{token} 推播裝置
 ```
 

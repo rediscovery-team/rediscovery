@@ -1,5 +1,10 @@
 import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, weekKey, type DayEntry, type Quest } from '../game';
 import { fmt } from '../data';
+import { useRef, useState, type TouchEvent } from 'react';
+import QuestArt from './QuestArt';
+
+const OPEN = -150; // 左滑後停住的位置（露出「部分完成／跳過」）
+const DONE = 90; // 右滑超過這個距離就完成
 
 interface Props {
   quest: Quest;
@@ -20,10 +25,69 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
   const weekCount = quest.weekKey === weekKey(date) ? quest.weekCount : 0;
   const progress = entry?.progress ?? 0;
 
+  // 滑動：左滑露出「部分完成／跳過」，右滑直接完成
+  const [dx, setDxState] = useState(0);
+  const dxRef = useRef(0);
+  const setDx = (v: number) => { dxRef.current = v; setDxState(v); };
+  const [dragging, setDragging] = useState(false);
+  const start = useRef<{ x: number; y: number; base: number; lock: 'x' | 'y' | null } | null>(null);
+  const canSwipe = !locked && status === 'pending';
+
+  function onTouchStart(e: TouchEvent) {
+    if (!canSwipe) return;
+    const t = e.touches[0];
+    start.current = { x: t.clientX, y: t.clientY, base: dxRef.current, lock: null };
+  }
+  function onTouchMove(e: TouchEvent) {
+    const st = start.current;
+    if (!st) return;
+    const t = e.touches[0];
+    const mx = t.clientX - st.x;
+    const my = t.clientY - st.y;
+    if (!st.lock) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      st.lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    }
+    if (st.lock !== 'x') return;
+    setDragging(true);
+    setDx(Math.max(-180, Math.min(140, st.base + mx)));
+  }
+  function onTouchEnd() {
+    const st = start.current;
+    start.current = null;
+    setDragging(false);
+    if (!st || st.lock !== 'x') return;
+    const dx = dxRef.current;
+    if (dx > DONE) {
+      setDx(0);
+      onCheck();
+    } else if (dx < OPEN / 2) setDx(OPEN);
+    else setDx(0);
+  }
+  const close = (fn: () => void) => () => { setDx(0); fn(); };
+
   return (
-    <article className="quest" data-glyph={attr.short} style={{ opacity: status === 'skipped' ? 0.55 : 1 }}>
+    <div className="swipe-wrap">
+      {canSwipe && (
+        <div className="swipe-under" aria-hidden={dx === 0}>
+          <span className="swipe-done" style={{ opacity: dx > 0 ? Math.min(1, dx / DONE) : 0 }}>✓ 完成</span>
+          <span className="grow" />
+          {!quest.target && <button className="swipe-btn partial" tabIndex={dx < 0 ? 0 : -1} onClick={close(onPartial)}>部分完成</button>}
+          <button className="swipe-btn skip" tabIndex={dx < 0 ? 0 : -1} onClick={close(onSkip)}>跳過</button>
+        </div>
+      )}
+    <article
+      className="quest"
+      data-glyph={attr.short}
+      style={{ opacity: status === 'skipped' ? 0.55 : 1, transform: dx ? `translateX(${dx}px)` : undefined, transition: dragging ? 'none' : 'transform 0.2s ease' }}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onClick={() => dx !== 0 && setDx(0)}
+    >
       <span className="accent" style={{ background: attr.color, boxShadow: `0 0 10px ${attr.color}` }} />
       <div className="row" style={{ alignItems: 'flex-start' }}>
+        <QuestArt title={quest.title} attr={quest.attr} color={attr.color} />
         <div className="grow">
           <div className="quest-title">
             {quest.title}
@@ -66,5 +130,6 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
         </div>
       )}
     </article>
+    </div>
   );
 }

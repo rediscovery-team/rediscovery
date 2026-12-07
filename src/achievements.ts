@@ -27,6 +27,7 @@ export interface Facts {
   questBest: number; // 單一任務最長連續
   stats: Profile['stats'];
   counters: Counters;
+  tour: boolean;
 }
 
 export interface Achievement {
@@ -44,6 +45,7 @@ const at = (n: number, goal: number): [number, number] => [Math.min(n, goal), go
 
 export const ACHIEVEMENTS: Achievement[] = [
   // 起步
+  { id: 'tour', title: '系統說明書', desc: '看完新手導覽', glyph: '導', tier: 1, group: '起步', progress: (f) => at(f.tour ? 1 : 0, 1) },
   { id: 'first-settle', title: '系統啟動', desc: '第一次完成每日結算', glyph: '啟', tier: 1, group: '起步', progress: (f) => at(f.counters.settled, 1) },
   { id: 'first-clear', title: '全數清除', desc: '一天內完成所有任務', glyph: '清', tier: 1, group: '起步', progress: (f) => at(f.counters.allClear, 1) },
   { id: 'clear-10', title: '完美主義者', desc: '累積 10 天全數完成', glyph: '完', tier: 2, group: '起步', progress: (f) => at(f.counters.allClear, 10) },
@@ -79,6 +81,7 @@ export function factsOf(profile: Profile, quests: Pick<Quest, 'bestStreak' | 'st
     questBest: Math.max(0, ...quests.map((q) => Math.max(q.bestStreak ?? 0, q.streak ?? 0))),
     stats: profile.stats,
     counters: { ...EMPTY_COUNTERS, ...(profile.counters ?? {}) },
+    tour: !!profile.tourDone,
   };
 }
 

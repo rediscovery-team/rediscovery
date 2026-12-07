@@ -7,6 +7,9 @@ import {
 import { addQuest, archiveQuest, setEntry, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
 import HomeIconPicker from '../components/HomeIconPicker';
 import ReminderSettings from '../components/ReminderSettings';
+import PersonalSettings from '../components/PersonalSettings';
+import Tour from '../components/Tour';
+import { THEMES, applyTheme, currentTheme, type ThemeId } from '../theme';
 import { enablePush, pushState } from '../push';
 import Achievements, { AchievementCard } from './Achievements';
 import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
@@ -38,6 +41,11 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [counting, setCounting] = useState<Quest | null>(null);
   const [result, setResult] = useState<SettleOutcome | null>(null);
   const [settings, setSettings] = useState(false);
+  const [tour, setTour] = useState(!profile.tourDone);
+  const finishTour = () => {
+    setTour(false);
+    if (!profile.tourDone) updateProfile(uid, { tourDone: true }).catch(() => {});
+  };
 
   // 推播權杖會過期：每次打開 App 時，若已開啟提醒就悄悄更新一次
   useEffect(() => {
@@ -48,6 +56,12 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   }, [uid, profile.reminderOn]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // 換手機登入時，套用之前選過的主題色
+  useEffect(() => {
+    const t = profile.theme as ThemeId | undefined;
+    if (t && t !== currentTheme() && THEMES.some((x) => x.id === t)) applyTheme(t);
+  }, [profile.theme]);
 
   // 換手機登入時，套用之前選過的主畫面圖示
   useEffect(() => {
@@ -237,7 +251,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
       {result && <SettlePopup result={result} date={date} onClose={() => setResult(null)} />}
 
-      {!result && unlocked && (
+      {tour && !result && <Tour onDone={finishTour} />}
+
+      {!tour && !result && unlocked && (
         <Modal onClose={() => setUnlocked(null)} title="成就解鎖">
           <div className="stack achieve-pop">
             {unlocked.list.map((a) => (
@@ -263,7 +279,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               initial={homeIconOfAvatar(profile.avatar) ?? undefined}
               onPicked={(id) => act(() => updateProfile(uid, id === 'default' ? { homeIcon: id } : { homeIcon: id, avatar: `p-${id}` }))}
             />
+            <PersonalSettings uid={uid} profile={profile} />
             <ReminderSettings uid={uid} profile={profile} />
+            <button className="btn ghost block" onClick={() => { setSettings(false); setTour(true); }}>重看新手導覽</button>
             <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
           </div>
         </Modal>

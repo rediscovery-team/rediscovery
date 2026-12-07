@@ -2,7 +2,7 @@
  * 1. 推播：自己處理 push 事件（不從 CDN 載入 Firebase SDK，iPhone 上更穩定）
  * 2. 離線：App 外殼與靜態檔案快取，沒網路也能打開
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const SHELL_URLS = ['/', '/index.html', '/icons/default-180.png', '/icon.svg'];
@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Firebase、Google 字型等交給瀏覽器
+  if (url.pathname.startsWith('/__/')) return; // Firebase 登入等保留路徑，不快取
 
   // 頁面：先走網路（拿最新版），沒網路再用快取
   if (req.mode === 'navigate') {
