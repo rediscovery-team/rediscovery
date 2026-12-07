@@ -1,5 +1,5 @@
 // 網頁推播（Firebase Cloud Messaging）：檢查環境、訂閱、取消、測試
-import { getMessaging, getToken, deleteToken, isSupported, onMessage } from 'firebase/messaging';
+import { getMessaging, getToken, deleteToken, isSupported } from 'firebase/messaging';
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { app, db } from './firebase';
 import { isStandalone, platform } from './homeIcon';
@@ -81,18 +81,5 @@ export async function testNotification() {
     icon: '/icons/default-180.png',
     badge: '/icons/default-180.png',
     data: { link: '/' },
-  });
-}
-
-/** App 開著的時候收到推播：FCM 不會自動顯示，這裡自己顯示 */
-export async function listenForeground() {
-  if (!(await isSupported().catch(() => false)) || Notification.permission !== 'granted') return;
-  onMessage(getMessaging(app), async (p) => {
-    const reg = await navigator.serviceWorker.getRegistration('/');
-    reg?.showNotification(p.notification?.title ?? 'Rediscovery', {
-      body: p.notification?.body,
-      icon: '/icons/default-180.png',
-      data: { link: p.fcmOptions?.link ?? '/' },
-    });
   });
 }
