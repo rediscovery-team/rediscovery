@@ -71,6 +71,7 @@ export interface Profile {
   activeDates: string[]; // 最近 14 天有完成任務的日期，用於 7 天挑戰
   onboarded: boolean;
   createdAt: number;
+  homeIcon?: string; // 主畫面圖示
 }
 
 // ---------- 日期 ----------

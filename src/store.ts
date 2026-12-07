@@ -103,6 +103,10 @@ export async function completeAwakening(
   await batch.commit();
 }
 
+export async function updateProfile(uid: string, patch: Partial<Profile>) {
+  await updateDoc(userRef(uid), patch);
+}
+
 // ---------- 任務 ----------
 
 export async function addQuest(uid: string, t: Omit<QuestTemplate, 'key'>, order: number) {

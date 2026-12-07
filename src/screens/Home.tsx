@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import {
   CHALLENGE_DAYS, addDays, dayNumber, liveDayStreak, todayKey, type DayEntry, type Profile, type Quest,
 } from '../game';
-import { addQuest, archiveQuest, setEntry, settle, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
+import { addQuest, archiveQuest, setEntry, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
+import HomeIconPicker from '../components/HomeIconPicker';
+import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard from '../components/StatusCard';
 import QuestCard from '../components/QuestCard';
 import QuestEditor from '../components/QuestEditor';
@@ -30,6 +32,12 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // 換手機登入時，套用之前選過的主畫面圖示
+  useEffect(() => {
+    const saved = profile.homeIcon as HomeIconId | undefined;
+    if (saved && saved !== currentHomeIcon() && HOME_ICONS.some((i) => i.id === saved)) applyHomeIcon(saved);
+  }, [profile.homeIcon]);
 
   const quests = useQuests(uid);
   const day = useDay(uid, date);
@@ -196,6 +204,8 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               挑戰開始：{profile.challengeStart}<br />
               最長連續：{profile.bestDayStreak} 天
             </div>
+            <div style={{ fontWeight: 700, marginTop: 4 }}>主畫面圖示</div>
+            <HomeIconPicker onPicked={(id) => act(() => updateProfile(uid, { homeIcon: id }))} />
             <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
           </div>
         </Modal>

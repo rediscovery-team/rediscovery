@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// base: './' 讓網站放在 GitHub Pages 的子路徑（/repo 名稱/）也能正常載入
+// 網站放在 https://rediscovery.web.app 根目錄
 export default defineConfig({
   plugins: [react()],
-  base: './',
+  base: '/',
 });

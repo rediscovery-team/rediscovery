@@ -6,8 +6,24 @@
     <meta name="theme-color" content="#03060d" />
     <meta name="description" content="把人生變成一場升級遊戲：每日任務、XP、屬性與 66 天挑戰。" />
     <title>Rediscovery｜生活升級</title>
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!-- 主畫面圖示：App 會依使用者在設定裡選的圖示替換這兩個連結 -->
+    <link id="touch-icon" rel="apple-touch-icon" href="/icons/default-180.png" />
+    <link id="manifest" rel="manifest" href="/manifests/default.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rediscovery" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // 在 React 載入前就換好圖示，iPhone「加入主畫面」時才會抓到使用者選的那張
+      try {
+        var i = localStorage.getItem('homeIcon');
+        if (i && /^[a-z]+$/.test(i)) {
+          document.getElementById('touch-icon').href = '/icons/' + i + '-180.png';
+          document.getElementById('manifest').href = '/manifests/' + i + '.webmanifest';
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet" />

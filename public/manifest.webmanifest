@@ -1,9 +1,0 @@
-{
-  "name": "Rediscovery 生活升級",
-  "short_name": "Rediscovery",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#03060d",
-  "theme_color": "#03060d",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
-}
