@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test tests/game.test.ts tests/insights.test.ts tests/tools.test.ts tests/reminder.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --test tests/game.test.ts tests/insights.test.ts tests/tools.test.ts tests/reminder.test.ts tests/achievements.test.ts",
     "reminders": "node --experimental-strip-types --no-warnings scripts/send-reminders.ts",
     "wbs": "node scripts/wbs-summary.mjs"
   },

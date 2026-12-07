@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import {
@@ -8,6 +8,9 @@ import { addQuest, archiveQuest, setEntry, settle, updateProfile, updateQuest, u
 import HomeIconPicker from '../components/HomeIconPicker';
 import ReminderSettings from '../components/ReminderSettings';
 import { enablePush, pushState } from '../push';
+import Achievements, { AchievementCard } from './Achievements';
+import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
+import { backfillCounters, unlockAchievements, type Reward } from '../store';
 import { homeIconOfAvatar } from '../data';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard from '../components/StatusCard';
@@ -54,6 +57,25 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
   const quests = useQuests(uid);
   const day = useDay(uid, date);
+
+  // 成就：資料一變就檢查有沒有新解鎖的成就
+  const [unlocked, setUnlocked] = useState<{ list: Achievement[]; reward: Reward } | null>(null);
+  const checking = useRef(false);
+  useEffect(() => {
+    if (checking.current) return;
+    if (!profile.counters) {
+      checking.current = true;
+      backfillCounters(uid).catch(() => {}).finally(() => { checking.current = false; });
+      return;
+    }
+    const fresh = newlyUnlocked(profile, factsOf(profile, quests));
+    if (!fresh.length) return;
+    checking.current = true;
+    unlockAchievements(uid, fresh)
+      .then((r) => r && setUnlocked((prev) => (prev ? { list: [...prev.list, ...r.fresh], reward: { ...prev.reward, xp: prev.reward.xp + r.reward.xp, xpAfter: r.reward.xpAfter } } : { list: r.fresh, reward: r.reward })))
+      .catch(() => {})
+      .finally(() => { checking.current = false; });
+  }, [uid, profile, quests]);
   const entries = day?.entries ?? {};
 
   const n = dayNumber(profile.challengeStart, date);
@@ -100,6 +122,8 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         <Insights uid={uid} profile={profile} quests={quests} />
       ) : nav === 'tools' ? (
         <Tools uid={uid} quests={quests} />
+      ) : nav === 'season' ? (
+        <Achievements profile={profile} quests={quests} />
       ) : nav !== 'quests' ? (
         <ComingSoon tab={nav} />
       ) : (
@@ -212,6 +236,19 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       )}
 
       {result && <SettlePopup result={result} date={date} onClose={() => setResult(null)} />}
+
+      {!result && unlocked && (
+        <Modal onClose={() => setUnlocked(null)} title="成就解鎖">
+          <div className="stack achieve-pop">
+            {unlocked.list.map((a) => (
+              <AchievementCard key={a.id} a={a} unlockedAt={Date.now()} />
+            ))}
+            <div className="big-xp glow-text" style={{ textAlign: 'center' }}>+{unlocked.reward.xp} XP</div>
+            <button className="btn primary block" onClick={() => setUnlocked(null)}>確認</button>
+            <button className="btn ghost block" onClick={() => { setUnlocked(null); setNav('season'); }}>查看成就圖鑑</button>
+          </div>
+        </Modal>
+      )}
 
       {settings && (
         <Modal onClose={() => setSettings(false)} title="設定">

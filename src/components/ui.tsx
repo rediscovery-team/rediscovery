@@ -56,13 +56,12 @@ export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: Na
   );
 }
 
-const SOON: Record<Exclude<NavKey, 'quests' | 'insight' | 'tools'>, { title: string; items: string[]; ver: string }> = {
-  season: { title: '賽季', items: ['成就圖鑑', '月賽季段位', '排行榜', '賽季獎勵'], ver: 'V1.1' },
+const SOON: Record<Exclude<NavKey, 'quests' | 'insight' | 'tools' | 'season'>, { title: string; items: string[]; ver: string }> = {
   friends: { title: '好友', items: ['好友列表', '動態牆', '好友連續打卡', '訪客通行證'], ver: 'V1.1' },
   shop: { title: '商店', items: ['頭像與外框', '主題', 'Pro 訂閱'], ver: 'V2' },
 };
 
-export function ComingSoon({ tab }: { tab: Exclude<NavKey, 'quests' | 'insight' | 'tools'> }) {
+export function ComingSoon({ tab }: { tab: Exclude<NavKey, 'quests' | 'insight' | 'tools' | 'season'> }) {
   const s = SOON[tab];
   return (
     <div className="sys stack" style={{ marginTop: 24 }}>

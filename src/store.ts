@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch, deleteField,
-  query, orderBy, limit,
+  query, orderBy, limit, getDocs,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import {
@@ -11,6 +11,9 @@ import {
 } from './game';
 import type { QuestTemplate } from './data';
 import type { Stats } from './game';
+import { EMPTY_COUNTERS, achievementXp, type Achievement, type Counters } from './achievements';
+
+const countersOf = (p: Profile): Counters => ({ ...EMPTY_COUNTERS, ...(p.counters ?? {}) });
 
 const userRef = (uid: string) => doc(db, 'users', uid);
 const questsRef = (uid: string) => collection(db, 'users', uid, 'quests');
@@ -170,10 +173,12 @@ export async function settle(
     for (const q of fresh) {
       tx.update(doc(questsRef(uid), q.id), nextQuestState(q, date, result.ratios[q.id] ?? 0));
     }
+    const c = countersOf(profile);
     tx.update(userRef(uid), {
       xp: profile.xp + result.xp,
       stats: addStats(profile.stats, result.statGains),
       ...streak,
+      counters: { ...c, settled: c.settled + 1, allClear: c.allClear + (result.allClear ? 1 : 0) },
     });
     tx.set(dayRef(uid, date), {
       entries,
@@ -252,8 +257,19 @@ export async function recordWithReward(
     const already = once && rSnap.exists() && (rSnap.data() as { rewarded?: boolean }).rewarded;
     const gain = already ? 0 : xp;
     tx.set(rRef, { ...data, rewarded: true }, { merge: true });
-    if (gain > 0) {
-      tx.update(pRef, { xp: profile.xp + gain, stats: addStats(profile.stats, statGains) });
+    // 成就用累計：只在新紀錄時累加
+    const c = countersOf(profile);
+    const isNew = !rSnap.exists();
+    const counters =
+      path[0] === 'workouts' && isNew ? { ...c, workouts: c.workouts + 1 }
+      : path[0] === 'focus' && isNew ? { ...c, focusMin: c.focusMin + Number(data.minutes ?? 0) }
+      : path[0] === 'journals' && isNew ? { ...c, journals: c.journals + 1 }
+      : null;
+    if (gain > 0 || counters) {
+      tx.update(pRef, {
+        ...(gain > 0 ? { xp: profile.xp + gain, stats: addStats(profile.stats, statGains) } : {}),
+        ...(counters ? { counters } : {}),
+      });
     }
     return { xp: gain, statGains: gain ? statGains : {}, xpBefore: profile.xp, xpAfter: profile.xp + gain };
   });
@@ -282,5 +298,43 @@ export async function autoCompleteQuests(uid: string, quests: Quest[], keywords:
     }
     if (done.length) tx.set(dayRef(uid, date), { entries, settled: false }, { merge: true });
     return done;
+  });
+}
+
+// ---------- 成就 ----------
+
+/** 舊玩家第一次使用成就系統時，從歷史紀錄補算累計數字 */
+export async function backfillCounters(uid: string) {
+  const sub = (n: string) => getDocs(collection(db, 'users', uid, n));
+  const [days, workouts, focus, journals] = await Promise.all([sub('days'), sub('workouts'), sub('focus'), sub('journals')]);
+  const dayList = days.docs.map((d) => d.data() as DayLog);
+  const counters: Counters = {
+    settled: dayList.filter((d) => d.settled).length,
+    allClear: dayList.filter((d) => d.settled && d.allClear).length,
+    workouts: workouts.docs.length,
+    focusMin: focus.docs.reduce((s, d) => s + Number((d.data() as { minutes?: number }).minutes ?? 0), 0),
+    journals: journals.docs.length,
+  };
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef(uid));
+    if (snap.exists() && !(snap.data() as Profile).counters) tx.update(userRef(uid), { counters });
+  });
+}
+
+/** 記錄新解鎖的成就並發放 XP；回傳實際新解鎖的成就與 XP 變化 */
+export async function unlockAchievements(uid: string, list: Achievement[]) {
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef(uid));
+    const profile = snap.data() as Profile;
+    const have = profile.achievements ?? {};
+    const fresh = list.filter((a) => !have[a.id]);
+    if (!fresh.length) return null;
+    const now = Date.now();
+    const xp = achievementXp(fresh);
+    tx.update(userRef(uid), {
+      achievements: { ...have, ...Object.fromEntries(fresh.map((a) => [a.id, now])) },
+      xp: profile.xp + xp,
+    });
+    return { fresh, reward: { xp, statGains: {}, xpBefore: profile.xp, xpAfter: profile.xp + xp } as Reward };
   });
 }

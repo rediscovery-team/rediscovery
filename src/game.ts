@@ -76,6 +76,8 @@ export interface Profile {
   reminderHour?: number; // 當地幾點（0–23）
   reminderTz?: string; // 時區，例如 Asia/Taipei
   lastReminder?: string; // 最後一次送出提醒的日期（排程用，避免重複）
+  counters?: { settled: number; allClear: number; workouts: number; focusMin: number; journals: number }; // 成就用累計
+  achievements?: Record<string, number>; // 成就 id → 解鎖時間
 }
 
 // ---------- 日期 ----------
