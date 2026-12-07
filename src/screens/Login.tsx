@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
-  createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 
@@ -16,8 +16,11 @@ const ERRORS: Record<string, string> = {
 
 function message(e: unknown) {
   const code = (e as { code?: string })?.code ?? '';
-  return ERRORS[code] ?? '發生錯誤，請再試一次';
+  return ERRORS[code] ?? `發生錯誤，請再試一次（${code || '未知錯誤'}）`;
 }
+
+// LINE、Facebook、Instagram 等 App 內建瀏覽器，Google 不允許在裡面登入
+const IN_APP = /Line\/|FBAN|FBAV|Instagram|Messenger|MicroMessenger|; wv\)/i.test(navigator.userAgent);
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -37,6 +40,19 @@ export default function Login() {
       setError(message(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function googleSignIn() {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (e) {
+      // 彈出視窗被擋時，改用整頁跳轉登入
+      if ((e as { code?: string })?.code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+      throw e;
     }
   }
 
@@ -67,7 +83,13 @@ export default function Login() {
             登入以接受每日任務。
           </div>
 
-          <button className="btn primary block" disabled={busy} onClick={() => run(() => signInWithPopup(auth, googleProvider))}>
+          {IN_APP && (
+            <div className="error" style={{ lineHeight: 1.6 }}>
+              你正在 LINE／Facebook／Instagram 的內建瀏覽器裡，Google 不允許在這裡登入。
+              請點右上角「⋯」選「用瀏覽器開啟」（Safari 或 Chrome），或改用下方 Email 登入。
+            </div>
+          )}
+          <button className="btn primary block" disabled={busy} onClick={() => run(googleSignIn)}>
             使用 Google 登入
           </button>
 
