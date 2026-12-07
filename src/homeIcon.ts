@@ -3,12 +3,11 @@
 
 export const HOME_ICONS = [
   { id: 'default', name: '系統' },
-  { id: 'blade', name: '劍' },
-  { id: 'flame', name: '焰' },
+  { id: 'jade', name: '翠' },
   { id: 'shadow', name: '影' },
-  { id: 'thunder', name: '雷' },
-  { id: 'frost', name: '霜' },
-  { id: 'moon', name: '月' },
+  { id: 'light', name: '光' },
+  { id: 'holy', name: '聖' },
+  { id: 'flame', name: '焰' },
 ] as const;
 
 export type HomeIconId = (typeof HOME_ICONS)[number]['id'];

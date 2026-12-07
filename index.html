@@ -18,7 +18,7 @@
       // 在 React 載入前就換好圖示，iPhone「加入主畫面」時才會抓到使用者選的那張
       try {
         var i = localStorage.getItem('homeIcon');
-        if (i && /^[a-z]+$/.test(i)) {
+        if (['jade', 'shadow', 'light', 'holy', 'flame'].indexOf(i) >= 0) {
           document.getElementById('touch-icon').href = '/icons/' + i + '-180.png';
           document.getElementById('manifest').href = '/manifests/' + i + '.webmanifest';
         }
