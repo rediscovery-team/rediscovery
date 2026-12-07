@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#03060d" />
-    <meta name="description" content="把人生變成一場升級遊戲：每日任務、XP、屬性與 66 天挑戰。" />
+    <meta name="description" content="把人生變成一場升級遊戲：每日任務、XP、五大屬性與 66 天覺醒挑戰。免費使用，加入手機主畫面就像 App。" />
+    <link rel="canonical" href="https://rediscovery.web.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rediscovery" />
+    <meta property="og:title" content="Rediscovery｜把人生變成一場升級遊戲" />
+    <meta property="og:description" content="每日任務、XP 與五大屬性、66 天覺醒挑戰。完成任務，升級你自己。" />
+    <meta property="og:url" content="https://rediscovery.web.app/" />
+    <meta property="og:image" content="https://rediscovery.web.app/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://rediscovery.web.app/og.jpg" />
     <title>Rediscovery｜生活升級</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <!-- 主畫面圖示：App 會依使用者在設定裡選的圖示替換這兩個連結 -->
@@ -30,7 +42,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- 啟動畫面：程式載入前顯示，載入後會被 App 取代 -->
+      <div style="min-height:100vh;display:grid;place-items:center;background:#03060d;color:#a5f3fc;font-family:system-ui,sans-serif">
+        <div style="text-align:center">
+          <img src="/icons/default-180.png" width="96" height="96" alt="" style="border-radius:22px;box-shadow:0 0 40px rgba(56,189,248,.5)" />
+          <div style="margin-top:18px;letter-spacing:.3em;font-size:13px">SYSTEM LOADING</div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

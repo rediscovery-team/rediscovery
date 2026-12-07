@@ -29,6 +29,15 @@
 - 新手導覽（7 步）
 - 日記：照片（自動壓縮）與 30 秒語音，存在 `users/{uid}/journalMedia/{date}`
 
+## 上線與維運
+
+- 分享預覽圖 `public/og.jpg`、SEO meta、`robots.txt`、`sitemap.xml`
+- 錯誤監控：手機上的錯誤會寫進 Firestore `clientErrors`（每次開啟最多 5 則）
+- 意見回饋：結算滿 3 天後詢問一次，寫進 `feedback`
+- 數據報告：`.github/workflows/metrics.yml` 每天 23:40 產生（玩家數、活躍、留存、完成率、回饋、錯誤），在 GitHub Actions → Daily metrics 的 Summary 查看
+- 權限規則測試：`tests/rules/`，修改 `firestore.rules` 時 GitHub Actions 會用模擬器自動測試（本機：`npm run test:rules`）
+- 訂閱欄位 `plan`、`proUntil` 只能由伺服器寫入
+
 ## 成就
 
 - 23 個成就（`src/achievements.ts`），解鎖時跳出通知並給 XP（銅 20／銀 50／金 100／傳說 200）

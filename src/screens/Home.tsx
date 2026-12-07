@@ -9,6 +9,7 @@ import HomeIconPicker from '../components/HomeIconPicker';
 import ReminderSettings from '../components/ReminderSettings';
 import PersonalSettings from '../components/PersonalSettings';
 import Tour from '../components/Tour';
+import Feedback from '../components/Feedback';
 import { THEMES, applyTheme, currentTheme, type ThemeId } from '../theme';
 import { enablePush, pushState } from '../push';
 import Achievements, { AchievementCard } from './Achievements';
@@ -42,6 +43,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [result, setResult] = useState<SettleOutcome | null>(null);
   const [settings, setSettings] = useState(false);
   const [tour, setTour] = useState(!profile.tourDone);
+  const [feedback, setFeedback] = useState(false);
   const finishTour = () => {
     setTour(false);
     if (!profile.tourDone) updateProfile(uid, { tourDone: true }).catch(() => {});
@@ -253,6 +255,10 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
       {tour && !result && <Tour onDone={finishTour} />}
 
+      {(feedback || (!tour && !result && !unlocked && !profile.feedbackAt && (profile.counters?.settled ?? 0) >= 3)) && (
+        <Feedback uid={uid} onClose={() => setFeedback(false)} />
+      )}
+
       {!tour && !result && unlocked && (
         <Modal onClose={() => setUnlocked(null)} title="成就解鎖">
           <div className="stack achieve-pop">
@@ -281,6 +287,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
             />
             <PersonalSettings uid={uid} profile={profile} />
             <ReminderSettings uid={uid} profile={profile} />
+            <button className="btn ghost block" onClick={() => { setSettings(false); setFeedback(true); }}>意見回饋</button>
             <button className="btn ghost block" onClick={() => { setSettings(false); setTour(true); }}>重看新手導覽</button>
             <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
           </div>

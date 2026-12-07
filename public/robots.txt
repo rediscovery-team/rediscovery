@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rediscovery.web.app/sitemap.xml

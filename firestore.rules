@@ -5,9 +5,19 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // 訂閱相關欄位只能由伺服器（Admin SDK）寫入，玩家自己不能改
+    function keepsPaidFields() {
+      return request.resource.data.get('plan', null) == resource.data.get('plan', null)
+        && request.resource.data.get('proUntil', null) == resource.data.get('proUntil', null);
+    }
+
     // 每位玩家只能讀寫自己的資料
     match /users/{uid} {
-      allow read, write: if signedIn(uid);
+      allow read, delete: if signedIn(uid);
+      allow create: if signedIn(uid)
+        && request.resource.data.get('plan', null) == null
+        && request.resource.data.get('proUntil', null) == null;
+      allow update: if signedIn(uid) && keepsPaidFields();
 
       match /quests/{questId} {
         allow read, delete: if signedIn(uid);
@@ -24,6 +34,24 @@ service cloud.firestore {
       match /{tool}/{id} {
         allow read, write: if signedIn(uid) && tool in ['workouts', 'focus', 'journals', 'journalMedia', 'pushTokens'];
       }
+    }
+
+    // 意見回饋：登入的玩家只能新增，不能讀別人的
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000;
+    }
+
+    // 錯誤回報：任何人只能新增，內容有長度限制
+    match /clientErrors/{id} {
+      allow create: if request.resource.data.message is string
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.get('stack', '').size() <= 4000
+        && request.resource.data.keys().hasOnly(['message', 'stack', 'url', 'ua', 'uid', 'at', 'version']);
     }
 
     // 其他路徑一律關閉

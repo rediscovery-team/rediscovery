@@ -1,0 +1,25 @@
+name: Daily metrics
+
+# 每天台北時間 23:40 產生數據報告（顯示在這次執行的 Summary）
+on:
+  schedule:
+    - cron: '40 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Build report
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node --experimental-strip-types --no-warnings scripts/metrics.ts

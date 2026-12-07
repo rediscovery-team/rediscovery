@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test tests/game.test.ts tests/insights.test.ts tests/tools.test.ts tests/reminder.test.ts tests/achievements.test.ts",
     "reminders": "node --experimental-strip-types --no-warnings scripts/send-reminders.ts",
-    "wbs": "node scripts/wbs-summary.mjs"
+    "wbs": "node scripts/wbs-summary.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-rediscovery \"node --test tests/rules/firestore.rules.test.mjs\"",
+    "metrics": "node --experimental-strip-types --no-warnings scripts/metrics.ts"
   },
   "dependencies": {
     "firebase": "^11.0.0",
@@ -23,6 +25,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
-    "firebase-admin": "^13.0.0"
+    "firebase-admin": "^13.0.0",
+    "@firebase/rules-unit-testing": "^4.0.1"
   }
 }

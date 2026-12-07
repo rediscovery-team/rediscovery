@@ -80,6 +80,7 @@ export interface Profile {
   achievements?: Record<string, number>; // 成就 id → 解鎖時間
   theme?: string; // 主題色
   tourDone?: boolean; // 新手導覽已看過
+  feedbackAt?: number; // 上次填寫（或略過）回饋問卷的時間
 }
 
 // ---------- 日期 ----------

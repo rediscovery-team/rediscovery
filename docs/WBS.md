@@ -10,10 +10,10 @@
 
 | 版本 | 項目數 | ✅ 已完成 | 🔵 進行中 | ⬜ 未開始 | ⏸ 暫緩 |
 | --- | --- | --- | --- | --- | --- |
-| MVP | 57 | 45 | 11 | 1 | 0 |
+| MVP | 57 | 51 | 5 | 1 | 0 |
 | V1.1 | 19 | 1 | 0 | 18 | 0 |
 | V2 | 13 | 0 | 0 | 12 | 1 |
-| **合計** | **89** | **46** | **11** | **31** | **1** |
+| **合計** | **89** | **52** | **5** | **31** | **1** |
 
 ### 已交付的開發回合
 
@@ -52,7 +52,7 @@
 | 2.5 | 系統演出動效 | 任務完成通知、XP 彈窗、升級光效、段位晉升 | MVP | P1 | ✅ 已完成 | KJ | XP／結算／升級彈窗；段位晉升放射光效演出；成就解鎖動畫 |
 | 2.6 | 角色頭像素材 | 10–12 款原創獵人頭像 | MVP | P1 | 🔵 進行中 | KJ | 已有 6 款；**hunter 需在收費前替換** |
 | 2.7 | 任務卡插圖 | 常用任務插圖 | MVP | P1 | ✅ 已完成 | KJ | 12 款原創線條插圖，依任務名稱自動配對（起床、喝水、跑步、閱讀…） |
-| 2.8 | 圖示與 PWA 素材 | App icon、啟動畫面、分享圖 | MVP | P1 | 🔵 進行中 | KJ | 7 款主畫面圖示完成；啟動畫面、分享圖未做 |
+| 2.8 | 圖示與 PWA 素材 | App icon、啟動畫面、分享圖 | MVP | P1 | ✅ 已完成 | KJ | 7 款主畫面圖示、載入啟動畫面、分享預覽圖 og.jpg（1200×630） |
 
 ## 3 技術架構與環境
 
@@ -62,9 +62,9 @@
 | 3.2 | 前端專案初始化 | Vite + React + TypeScript | MVP | P0 | ✅ 已完成 | KJ | 未用 Tailwind，改純 CSS |
 | 3.3 | Firebase 專案設定 | Firebase 專案、環境設定 | MVP | P0 | ✅ 已完成 | KJ | 單一專案 rediscovery-c26c8（無 dev/prod 分離） |
 | 3.4 | CI/CD | GitHub Actions → Firebase Hosting | MVP | P0 | ✅ 已完成 | KJ | push main 自動測試＋部署；PR 預覽頻道未做 |
-| 3.5 | Firestore 資料模型 | users、quests、days、workouts、focus、journals… | MVP | P0 | 🔵 進行中 | KJ | 賽季、成就、好友集合未建 |
+| 3.5 | Firestore 資料模型 | users、quests、days、workouts、focus、journals… | MVP | P0 | ✅ 已完成 | KJ | MVP 範圍完成（含成就累計、推播裝置、日記媒體、回饋、錯誤回報）；賽季／好友留到 V1.1 |
 | 3.6 | Security Rules | 讀寫權限、Pro 欄位保護、Emulator 測試 | MVP | P0 | 🔵 進行中 | KJ | 權限已上線；Pro 保護、Emulator 測試未做 |
-| 3.7 | PWA 設定 | Manifest、Service Worker、加入主畫面、離線 | MVP | P1 | 🔵 進行中 | KJ | Manifest／加入主畫面／資料離線快取、推播 Service Worker 完成；離線頁面快取未做 |
+| 3.7 | PWA 設定 | Manifest、Service Worker、加入主畫面、離線 | MVP | P1 | ✅ 已完成 | KJ | Manifest、加入主畫面、Service Worker 離線快取（App 外殼與靜態檔）、推播 |
 
 ## 4 帳號與覺醒流程
 
@@ -160,7 +160,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 11.1 | 網頁推播 | FCM 每日提醒、streak 提醒 | MVP | P1 | ✅ 已完成 | KJ | 設定裡開啟、選時間；GitHub Actions 每小時排程；iPhone 實機測試通過 |
 | 11.2 | 系統訊息中心 | 站內通知列表 | V1.1 | P2 | ⬜ 未開始 | | |
-| 11.3 | 站內回饋問卷 | 收集意見 | MVP | P2 | 🔵 進行中 | KJ | |
+| 11.3 | 站內回饋問卷 | 收集意見 | MVP | P2 | ✅ 已完成 | KJ | 結算滿 3 天後詢問一次（5 星＋留言）；設定裡可隨時填 |
 | 11.4 | 健康資料串接 | 先手動輸入，原生 App 再串 | V2 | P2 | ⬜ 未開始 | | |
 
 ## 12 訂閱制
@@ -179,8 +179,8 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 13.1 | Emulator 與單元測試 | XP／streak／結算邏輯、Rules | MVP | P0 | 🔵 進行中 | KJ | 11 個單元測試；Rules 測試未做 |
 | 13.2 | 封閉測試 | 邀請 10–20 位使用者 | MVP | P0 | ⬜ 未開始 | | |
-| 13.3 | 數據分析 | Analytics：留存、完成率、轉換 | MVP | P1 | 🔵 進行中 | KJ | |
-| 13.4 | 正式上線 | 網域、SEO／OG 圖、錯誤監控 | MVP | P0 | 🔵 進行中 | KJ | rediscovery.web.app 已上線；SEO／OG、監控未做 |
+| 13.3 | 數據分析 | Analytics：留存、完成率、轉換 | MVP | P1 | ✅ 已完成 | KJ | 不用 Google Analytics：每天自動產生數據報告（玩家數、活躍、D1/D7/D30 留存、完成率、回饋、錯誤），在 GitHub Actions → Daily metrics |
+| 13.4 | 正式上線 | 網域、SEO／OG 圖、錯誤監控 | MVP | P0 | ✅ 已完成 | KJ | SEO 與分享預覽（OG）、robots／sitemap、錯誤監控（clientErrors）；目前用 rediscovery.web.app，自訂網域可之後再買 |
 
 ## 14 上線宣傳
 
@@ -201,3 +201,4 @@
 | 2026-12-07 | KJ | 推播改由 Service Worker 自行顯示（修 iPhone 收不到）；認領 MVP 剩餘項目 |
 | 2026-12-07 | KJ | 11.1 推播實機測試通過；10.1–10.3 成就系統完成 |
 | 2026-12-07 | KJ | 2.5、2.7、4.4、5.5、7.7、8.9 完成；修 Safari Google 登入（authDomain 改用 rediscovery.web.app） |
+| 2026-12-07 | KJ | 2.8、3.5、3.7、11.3、13.3、13.4 完成；新增 Rules 自動測試、訂閱欄位保護 |
