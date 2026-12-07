@@ -17,7 +17,7 @@
 
 - Vite + React + TypeScript
 - Firebase：Auth、Firestore（`asia-east1`，離線快取）
-- 部署：push 到 `main` 後，GitHub Actions 會測試、編譯並發佈到 GitHub Pages
+- 部署：push 到 `main` 後，GitHub Actions 會測試、編譯並發佈到 Firebase Hosting：https://rediscovery.web.app
 
 ## 開發
 
