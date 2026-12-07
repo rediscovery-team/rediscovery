@@ -54,6 +54,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['message', 'stack', 'url', 'ua', 'uid', 'at', 'version']);
     }
 
+    // 新功能通知名單（介紹頁）：任何人只能新增 Email
+    match /waitlist/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'at', 'source'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 100
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
     // 其他路徑一律關閉
     match /{document=**} {
       allow read, write: if false;

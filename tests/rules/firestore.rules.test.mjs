@@ -71,6 +71,13 @@ test('錯誤回報：只能新增、欄位受限', async () => {
   await assertFails(getDocs(collection(guest(), 'clientErrors')));
 });
 
+test('通知名單：只能新增合法 Email', async () => {
+  await assertSucceeds(addDoc(collection(guest(), 'waitlist'), { email: 'a@b.co', at: 1, source: 'about' }));
+  await assertFails(addDoc(collection(guest(), 'waitlist'), { email: 'not-an-email', at: 1 }));
+  await assertFails(addDoc(collection(guest(), 'waitlist'), { email: 'a@b.co', extra: 1 }));
+  await assertFails(getDocs(collection(guest(), 'waitlist')));
+});
+
 test('其他路徑一律關閉', async () => {
   await assertFails(getDoc(doc(me(), 'metrics/2026-12-07')));
   await assertFails(setDoc(doc(me(), 'anything/x'), { a: 1 }));

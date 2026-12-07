@@ -128,6 +128,10 @@ export default function Login() {
               </button>
             )}
           </div>
+          <div className="row small" style={{ justifyContent: 'center', gap: 16 }}>
+            <a href="/about.html">認識 Rediscovery</a>
+            <a href="/guide.html">安裝教學</a>
+          </div>
         </div>
       </div>
     </div>

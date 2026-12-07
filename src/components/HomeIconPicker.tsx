@@ -76,6 +76,7 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
             <div className="muted">請用手機的 Safari（iPhone）或 Chrome（Android）開啟 rediscovery.web.app。</div>
           )}
           <div className="muted" style={{ marginTop: 6 }}>如果之前已經加過，請先把舊的刪掉再加，才會換成新圖示。</div>
+          <a href="/guide.html" target="_blank" rel="noopener">看圖解教學 ›</a>
         </div>
       )}
     </div>

@@ -354,3 +354,4 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .stars button { background: none; border: 0; font-size: 38px; color: #334155; line-height: 1; padding: 2px; transition: transform 0.1s; }
 .stars button.on { color: var(--gold); text-shadow: 0 0 12px rgba(251, 191, 36, 0.7); }
 .stars button:active { transform: scale(0.9); }
+a { color: var(--accent-2); }
