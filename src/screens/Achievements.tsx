@@ -45,10 +45,6 @@ export default function Achievements({ profile, quests }: { profile: Profile; qu
         </section>
       ))}
 
-      <div className="sys stack" style={{ opacity: 0.7 }}>
-        <div className="sys-title">賽季</div>
-        <div className="small muted">月賽季段位、排行榜、賽季獎勵預計在 V1.1 開放。</div>
-      </div>
 
       {open && (
         <Modal onClose={() => setOpen(null)} title="成就">

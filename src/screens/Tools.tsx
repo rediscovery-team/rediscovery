@@ -1,22 +1,26 @@
 import { useState } from 'react';
-import type { Quest } from '../game';
+import type { Profile, Quest } from '../game';
 import Workout from '../tools/Workout';
 import Focus from '../tools/Focus';
 import Journal from '../tools/Journal';
+import Breath from '../tools/Breath';
+import Meditation from '../tools/Meditation';
+import Calories from '../tools/Calories';
+import Library from '../tools/Library';
 
-type ToolKey = 'workout' | 'focus' | 'journal';
+type ToolKey = 'workout' | 'focus' | 'journal' | 'breath' | 'meditate' | 'calories' | 'library';
 
 const TOOLS: { key: ToolKey | null; icon: string; name: string; desc: string; color: string }[] = [
   { key: 'workout', icon: '⚔', name: '鍛煉', desc: '推／拉／腿・組數計時', color: '#f87171' },
   { key: 'focus', icon: '◷', name: '專注', desc: '計時・背景音', color: '#22d3ee' },
   { key: 'journal', icon: '✎', name: '日記', desc: '心情・每日提問', color: '#c084fc' },
-  { key: null, icon: '≋', name: '呼吸', desc: '即將開放', color: '#7d93b4' },
-  { key: null, icon: '◯', name: '冥想', desc: '即將開放', color: '#7d93b4' },
-  { key: null, icon: '◐', name: '卡路里', desc: '即將開放', color: '#7d93b4' },
-  { key: null, icon: '▤', name: '健康資訊庫', desc: '即將開放', color: '#7d93b4' },
+  { key: 'breath', icon: '≋', name: '呼吸', desc: '4-8・4-7-8・方框', color: '#38bdf8' },
+  { key: 'meditate', icon: '◯', name: '冥想', desc: '語音引導・字幕', color: '#a78bfa' },
+  { key: 'calories', icon: '◐', name: '卡路里', desc: '每日熱量・P/C/F', color: '#4ade80' },
+  { key: 'library', icon: '▤', name: '健康資訊庫', desc: '營養・心理・運動', color: '#facc15' },
 ];
 
-export default function Tools({ uid, quests }: { uid: string; quests: Quest[] }) {
+export default function Tools({ uid, quests, profile }: { uid: string; quests: Quest[]; profile: Profile }) {
   const [open, setOpen] = useState<ToolKey | null>(() => {
     // 計時或訓練進行中時，重新整理後直接回到那個工具
     try {
@@ -30,6 +34,10 @@ export default function Tools({ uid, quests }: { uid: string; quests: Quest[] })
   if (open === 'workout') return <Workout uid={uid} quests={quests} onBack={back} />;
   if (open === 'focus') return <Focus uid={uid} quests={quests} onBack={back} />;
   if (open === 'journal') return <Journal uid={uid} quests={quests} onBack={back} />;
+  if (open === 'breath') return <Breath uid={uid} quests={quests} onBack={back} />;
+  if (open === 'meditate') return <Meditation uid={uid} quests={quests} onBack={back} />;
+  if (open === 'calories') return <Calories uid={uid} profile={profile} onBack={back} />;
+  if (open === 'library') return <Library onBack={back} />;
 
   return (
     <div style={{ marginTop: 18 }}>

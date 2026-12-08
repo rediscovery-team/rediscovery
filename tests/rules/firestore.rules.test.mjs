@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, addDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, addDoc, collection, getDocs, deleteDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 
 let env;
 before(async () => {
@@ -81,4 +81,64 @@ test('通知名單：只能新增合法 Email', async () => {
 test('其他路徑一律關閉', async () => {
   await assertFails(getDoc(doc(me(), 'metrics/2026-12-07')));
   await assertFails(setDoc(doc(me(), 'anything/x'), { a: 1 }));
+});
+
+const carol = () => env.authenticatedContext('carol').firestore();
+
+test('新的工具紀錄：呼吸冥想、餐點、賽季', async () => {
+  await assertSucceeds(setDoc(doc(me(), 'users/alice/mindful/m1'), { minutes: 5 }));
+  await assertSucceeds(setDoc(doc(me(), 'users/alice/meals/x'), { kcal: 300 }));
+  await assertSucceeds(setDoc(doc(me(), 'users/alice/seasons/2026-12'), { xp: 1 }));
+  await assertFails(getDoc(doc(other(), 'users/alice/meals/x')));
+});
+
+test('公開資料：登入可讀，只有本人能寫', async () => {
+  await assertSucceeds(setDoc(doc(me(), 'publicProfiles/alice'), { uid: 'alice', name: 'A', season_202612: 10 }));
+  await assertSucceeds(getDoc(doc(other(), 'publicProfiles/alice')));
+  await assertFails(getDoc(doc(guest(), 'publicProfiles/alice')));
+  await assertFails(setDoc(doc(other(), 'publicProfiles/alice'), { uid: 'alice', name: 'hack' }));
+  await assertFails(setDoc(doc(me(), 'publicProfiles/alice'), { uid: 'alice', name: 'x'.repeat(21) }));
+});
+
+test('加好友：雙方名單同時寫入，並通知對方', async () => {
+  const db = me();
+  const b = writeBatch(db);
+  b.set(doc(db, 'users/alice/friends/bob'), { since: 1 });
+  b.set(doc(db, 'users/bob/friends/alice'), { since: 1 });
+  b.set(doc(db, 'users/bob/inbox/n1'), { type: 'friend', from: 'alice', fromName: 'A', text: 'A 加你為好友了', at: 1 });
+  await assertSucceeds(b.commit());
+  // 不能替別人加好友
+  await assertFails(setDoc(doc(me(), 'users/bob/friends/carol'), { since: 1 }));
+  // 好友可以戳一下；非好友不行；不能冒名
+  await assertSucceeds(setDoc(doc(me(), 'users/bob/inbox/p1'), { type: 'poke', from: 'alice', fromName: 'A', text: '戳', at: 2 }));
+  await assertFails(setDoc(doc(carol(), 'users/bob/inbox/p2'), { type: 'poke', from: 'carol', fromName: 'C', text: '戳', at: 2 }));
+  await assertFails(setDoc(doc(me(), 'users/bob/inbox/p3'), { type: 'poke', from: 'carol', fromName: 'C', text: '戳', at: 2 }));
+  await assertFails(setDoc(doc(me(), 'users/bob/inbox/p4'), { type: 'season', from: 'alice', text: '假的賽季', at: 2 }));
+  // 只能讀自己的好友與訊息
+  await assertFails(getDocs(collection(me(), 'users/bob/inbox')));
+  await assertSucceeds(getDocs(collection(other(), 'users/bob/inbox')));
+  // 任一方都可以解除好友
+  await assertSucceeds(deleteDoc(doc(other(), 'users/alice/friends/bob')));
+});
+
+test('動態牆：發文、回應、留言、檢舉', async () => {
+  const post = { uid: 'alice', name: 'A', avatar: 'p-jade', text: '今天全清！', kind: 'settle', createdAt: 1, reactions: {} };
+  await assertSucceeds(setDoc(doc(me(), 'posts/p1'), post));
+  await assertFails(setDoc(doc(other(), 'posts/p2'), post)); // 冒名
+  await assertFails(setDoc(doc(me(), 'posts/p3'), { ...post, text: '' }));
+  await assertFails(setDoc(doc(guest(), 'posts/p4'), post));
+  await assertSucceeds(getDoc(doc(other(), 'posts/p1')));
+  // 別人只能按表情
+  await assertSucceeds(updateDoc(doc(other(), 'posts/p1'), { 'reactions.🔥': arrayUnion('bob') }));
+  await assertFails(updateDoc(doc(other(), 'posts/p1'), { text: '被改了' }));
+  await assertFails(deleteDoc(doc(other(), 'posts/p1')));
+  // 留言
+  await assertSucceeds(setDoc(doc(other(), 'posts/p1/comments/c1'), { uid: 'bob', name: 'B', text: '讚', createdAt: 2 }));
+  await assertFails(setDoc(doc(other(), 'posts/p1/comments/c2'), { uid: 'alice', name: 'A', text: '冒名', createdAt: 2 }));
+  await assertFails(deleteDoc(doc(carol(), 'posts/p1/comments/c1')));
+  await assertSucceeds(deleteDoc(doc(me(), 'posts/p1/comments/c1'))); // 文章作者可以刪留言
+  // 檢舉只能新增
+  await assertSucceeds(addDoc(collection(other(), 'reports'), { by: 'bob', postId: 'p1', reason: 'spam', at: 3 }));
+  await assertFails(getDocs(collection(other(), 'reports')));
+  await assertSucceeds(deleteDoc(doc(me(), 'posts/p1')));
 });

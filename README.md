@@ -29,6 +29,27 @@
 - 新手導覽（7 步）
 - 日記：照片（自動壓縮）與 30 秒語音，存在 `users/{uid}/journalMedia/{date}`
 
+## 第四輪（V1.1）
+
+- 懲罰任務：當天完成度低於 50%，隔天出現懲罰任務（伏地挺身、深蹲…）；沒完成結算時 −30 XP；設定裡可關閉
+- 洞察：職業判定（依屬性分布，15 種職業）、系統建議（完成率太低建議減量、太高建議加量、缺少的屬性建議新增任務，一鍵套用）、習慣第 1 週 vs 最近 7 次
+- 呼吸練習：4-8、4-7-8、方框、協調呼吸，動畫圓圈＋震動提示
+- 冥想：4 段原創引導（呼吸覺察、身體掃描、睡前放鬆、感恩），手機內建語音朗讀＋字幕、±15 秒、背景音
+- 卡路里：目標設定（Mifflin-St Jeor）、每日熱量與 P/C/F、四餐紀錄、24 種常見食物＋自行輸入
+- 健康資訊庫：營養／心理／運動知識／長照知識／信仰探索 5 個分類，文章內容待規劃（`src/library.ts` 的 `ARTICLES`）
+- 好友：6 碼好友代碼、邀請連結 `?invite=代碼`、好友個人頁、雙人連續打卡、戳一下（每天每位一次）、解除好友
+- 動態牆：發文、4 種表情回應、留言、檢舉、封鎖；結算後可「分享到動態」
+- 月賽季：每月一季，依本季 XP 分青銅／白銀／黃金／鑽石／大師組，月初自動結算晉降級；排行榜（好友／同組／全部）
+- 賽季獎勵與商店（V2 提前做）：魔晶石（結算每 10 XP 1 顆、成就 10–80 顆）兌換頭像外框、桌布、主題色；賽季獎勵外框與晉級桌布
+- 訊息中心：成就解鎖、賽季結算、加好友、戳一下、動態回應
+
+### 本機用模擬器測試
+
+```bash
+firebase emulators:start --only auth,firestore   # 需要在 firebase.json 加 emulators 設定，或用 --config
+VITE_EMULATOR=1 npm run dev
+```
+
 ## 頁面
 
 - App：https://rediscovery.web.app
@@ -89,9 +110,17 @@ users/{uid}/focus/{id}      專注紀錄
 users/{uid}/journals/{date} 日記
 users/{uid}/journalMedia/{date} 日記照片與語音
 users/{uid}/pushTokens/{token} 推播裝置
+users/{uid}/mindful/{id}    呼吸、冥想紀錄
+users/{uid}/meals/{id}      餐點（date、type、kcal、P/C/F）
+users/{uid}/seasons/{YYYY-MM}  賽季結算結果
+users/{uid}/friends/{uid}   好友
+users/{uid}/inbox/{id}      訊息中心
+publicProfiles/{uid}        公開資料（好友、排行榜）：等級、職業、連續天數、最近 66 天活躍日、season_YYYYMM
+posts/{id}                  動態；posts/{id}/comments/{id} 留言
+reports/{id}                檢舉（只能新增）
 ```
 
-權限規則在 `firestore.rules`：每位玩家只能讀寫自己的資料。
+權限規則在 `firestore.rules`：每位玩家只能讀寫自己的資料；公開資料與動態登入後可讀、只有本人能寫；好友只能在對方訊息中心留下加好友／戳一下／回應通知。修改 `firestore.rules` 推上 main 後，GitHub Actions 會跑模擬器測試；測試通過後要到 Firebase Console 發布。
 
 ## 遊戲數值
 
@@ -104,3 +133,7 @@ users/{uid}/pushTokens/{token} 推播裝置
 - 部分完成：依完成比例計算；沒有數量的任務算 50%
 - 升級所需 XP：Lv.n → n+1 需要 `100 + 25 × (n − 1)`
 - 獵人等級：E（Lv.1）、D（10）、C（20）、B（30）、A（40）、S（55）
+- 懲罰任務：當天平均完成度 < 50% → 隔天懲罰任務；沒完成 −30 XP
+- 賽季組別（本季 XP）：晉級門檻 青銅 1,500／白銀 2,500／黃金 3,500／鑽石 4,500；保級門檻 白銀 600／黃金 1,000／鑽石 1,500／大師 2,000
+- 魔晶石：結算每 10 XP 1 顆；成就 銅 10／銀 20／金 40／傳說 80
+- 呼吸、冥想：每分鐘 2 XP（5–60），專注 +0.5／5 分鐘

@@ -1,4 +1,5 @@
 import { ATTRS, ATTR_LABEL, levelInfo, rankOf, type Profile } from '../game';
+import { jobOf } from '../insights';
 import { Avatar } from './ui';
 
 export default function StatusCard({ profile, onEditAvatar }: { profile: Profile; onEditAvatar?: () => void }) {
@@ -35,10 +36,11 @@ export default function StatusCard({ profile, onEditAvatar }: { profile: Profile
       </div>
       <div>
         <button className="avatar-btn" onClick={onEditAvatar} aria-label="更換角色形象">
-          <Avatar id={profile.avatar} />
+          <Avatar id={profile.avatar} frame={profile.frame} />
           <span className="edit" aria-hidden>✎</span>
         </button>
         <div className="rank">{rankOf(level)} 級</div>
+        <div className="small muted" style={{ textAlign: 'center', marginTop: 4 }}>{jobOf(profile.stats).name}</div>
       </div>
     </section>
   );

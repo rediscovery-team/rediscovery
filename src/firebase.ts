@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectFirestoreEmulator, initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 
 // 網頁版 Firebase 設定本來就會公開在前端，安全性靠 Firestore 規則把關
 const firebaseConfig = {
@@ -18,6 +18,14 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
 // 離線快取：沒網路時也能打勾，連線後自動同步
+// 本機測試：VITE_EMULATOR=1 npm run dev 會連到 Firebase 模擬器（firebase emulators:start --only auth,firestore）
+const emulator = import.meta.env.VITE_EMULATOR === '1';
+
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: emulator ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
+
+if (emulator) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}

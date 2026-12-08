@@ -12,7 +12,7 @@ import Tour from '../components/Tour';
 import Feedback from '../components/Feedback';
 import { THEMES, applyTheme, currentTheme, type ThemeId } from '../theme';
 import { enablePush, pushState } from '../push';
-import Achievements, { AchievementCard } from './Achievements';
+import { AchievementCard } from './Achievements';
 import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
 import { backfillCounters, unlockAchievements, type Reward } from '../store';
 import { homeIconOfAvatar } from '../data';
@@ -24,7 +24,15 @@ import QuestCard from '../components/QuestCard';
 import QuestEditor from '../components/QuestEditor';
 import QuantitySheet from '../components/QuantitySheet';
 import SettlePopup from '../components/SettlePopup';
-import { BottomNav, ComingSoon, Modal, type NavKey } from '../components/ui';
+import { BottomNav, Modal, type NavKey } from '../components/ui';
+import Season from './Season';
+import Friends, { pendingInvite } from './Friends';
+import Shop from './Shop';
+import Inbox, { unreadCount } from '../components/Inbox';
+import { completePenalty, syncSeason, useInbox } from '../store';
+import { createPost, ensureFriendCode, syncPublic } from '../socialStore';
+import { itemOf } from '../shop';
+import { levelInfo } from '../game';
 
 type Tab = 'todo' | 'done' | 'skipped';
 
@@ -35,7 +43,30 @@ function bucket(e?: DayEntry): Tab {
 
 export default function Home({ uid, profile }: { uid: string; profile: Profile }) {
   const today = todayKey();
-  const [nav, setNav] = useState<NavKey>('quests');
+  const [nav, setNav] = useState<NavKey>(() => (pendingInvite() ? 'friends' : 'quests'));
+  const [inbox, setInbox] = useState(false);
+  const inboxItems = useInbox(uid);
+  const unread = unreadCount(inboxItems, profile);
+
+  // 賽季：建立本季或結算上一季；好友代碼：讓自己出現在排行榜
+  useEffect(() => {
+    syncSeason(uid).catch(() => {});
+    ensureFriendCode(uid, profile).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+
+  // 公開資料（好友、排行榜）有變化就同步
+  useEffect(() => {
+    const t = setTimeout(() => syncPublic(uid, profile).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [uid, profile]);
+
+  // 桌布
+  useEffect(() => {
+    const w = itemOf(profile.wallpaper);
+    if (w) document.documentElement.style.setProperty('--wall', w.value);
+    else document.documentElement.style.removeProperty('--wall');
+  }, [profile.wallpaper]);
   const [date, setDate] = useState(today);
   const [tab, setTab] = useState<Tab>('todo');
   const [editing, setEditing] = useState<Quest | 'new' | null>(null);
@@ -131,17 +162,24 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
           <span className={`chip ${streak > 0 ? 'hot' : ''}`} title="連續天數">🔥 <span className="num">{streak}</span></span>
           <span className="chip" title="累積經驗值">✦ <span className="num">{profile.xp.toLocaleString()}</span> XP</span>
         </div>
-        <button className="icon-btn" onClick={() => setSettings(true)} aria-label="設定">⚙</button>
+        <div className="head-btns">
+          <button className="icon-btn" onClick={() => setInbox(true)} aria-label={`訊息中心${unread ? `，${unread} 則未讀` : ''}`}>
+            ✉{unread > 0 && <span className="dot-count num">{unread > 9 ? '9+' : unread}</span>}
+          </button>
+          <button className="icon-btn" onClick={() => setSettings(true)} aria-label="設定">⚙</button>
+        </div>
       </header>
 
       {nav === 'insight' ? (
         <Insights uid={uid} profile={profile} quests={quests} />
       ) : nav === 'tools' ? (
-        <Tools uid={uid} quests={quests} />
+        <Tools uid={uid} quests={quests} profile={profile} />
       ) : nav === 'season' ? (
-        <Achievements profile={profile} quests={quests} />
-      ) : nav !== 'quests' ? (
-        <ComingSoon tab={nav} />
+        <Season uid={uid} profile={profile} quests={quests} />
+      ) : nav === 'friends' ? (
+        <Friends uid={uid} profile={profile} />
+      ) : nav === 'shop' ? (
+        <Shop uid={uid} profile={profile} />
       ) : (
         <>
           <div className="day-head">
@@ -179,6 +217,24 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
             <div className="sys small muted" style={{ marginBottom: 12, padding: 12 }}>這一天沒有結算，只能查看。</div>
           )}
           {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
+
+          {isToday && profile.penalty && profile.penalty.date === today && !profile.penaltyOff && (
+            <div className="sys penalty">
+              <div className="sys-title">{profile.penalty.done ? '懲罰已解除' : '懲罰任務'}</div>
+              {profile.penalty.done ? (
+                <div className="small muted">做得好。今天結算時不會扣 XP。</div>
+              ) : (
+                <>
+                  <div className="small muted">昨天的任務完成度太低，系統發布了懲罰任務。</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, margin: '8px 0' }}>{profile.penalty.task}</div>
+                  <div className="row between">
+                    <span className="small" style={{ color: '#fca5a5' }}>今天結算前沒完成：−30 XP</span>
+                    <button className="btn danger sm" onClick={() => act(() => completePenalty(uid))}>完成</button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {!day ? (
             <div className="empty">讀取中…</div>
@@ -251,7 +307,20 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         />
       )}
 
-      {result && <SettlePopup result={result} date={date} onClose={() => setResult(null)} />}
+      {result && (
+        <SettlePopup
+          result={result}
+          date={date}
+          onClose={() => setResult(null)}
+          onShare={() => {
+            const lv = levelInfo(result.xpAfter).level;
+            const text = `第 ${n} 天${result.allClear ? '全數完成' : '結算'}！+${result.xp} XP，Lv.${lv}，連續 ${result.dayStreak} 天 🔥`;
+            return createPost(uid, profile, text, 'settle');
+          }}
+        />
+      )}
+
+      {inbox && <Inbox uid={uid} profile={profile} items={inboxItems} onClose={() => setInbox(false)} />}
 
       {tour && !result && <Tour onDone={finishTour} />}
 

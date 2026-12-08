@@ -5,6 +5,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    function authed() {
+      return request.auth != null;
+    }
+
+    function shortText(field, max) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() >= 1
+        && request.resource.data[field].size() <= max;
+    }
+
     // 訂閱相關欄位只能由伺服器（Admin SDK）寫入，玩家自己不能改
     function keepsPaidFields() {
       return request.resource.data.get('plan', null) == resource.data.get('plan', null)
@@ -30,10 +40,69 @@ service cloud.firestore {
         allow read, write: if signedIn(uid);
       }
 
-      // 工具紀錄：鍛煉、專注、日記（含照片語音）；推播裝置
+      // 工具紀錄：鍛煉、專注、日記（含照片語音）、呼吸冥想、餐點；推播裝置；賽季紀錄
       match /{tool}/{id} {
-        allow read, write: if signedIn(uid) && tool in ['workouts', 'focus', 'journals', 'journalMedia', 'pushTokens'];
+        allow read, write: if signedIn(uid)
+          && tool in ['workouts', 'focus', 'journals', 'journalMedia', 'pushTokens', 'mindful', 'meals', 'seasons'];
       }
+
+      // 好友名單：自己可以改；被加好友的人也只能新增／刪除「自己」這一筆
+      match /friends/{fid} {
+        allow read: if signedIn(uid);
+        allow create: if (signedIn(uid) || (authed() && request.auth.uid == fid))
+          && request.resource.data.keys().hasOnly(['since']);
+        allow delete: if signedIn(uid) || (authed() && request.auth.uid == fid);
+      }
+
+      // 訊息中心：自己讀寫；好友只能留下「加好友／戳一下／回應」通知
+      match /inbox/{id} {
+        allow read, update, delete: if signedIn(uid);
+        allow create: if signedIn(uid) || (
+          authed()
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.type in ['friend', 'poke', 'comment']
+          && shortText('text', 200)
+          && request.resource.data.keys().hasOnly(['type', 'from', 'fromName', 'text', 'at'])
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/friends/$(request.auth.uid))
+        );
+      }
+    }
+
+    // 公開資料（好友、排行榜用）：登入的玩家都看得到，只有本人能寫
+    match /publicProfiles/{uid} {
+      allow read: if authed();
+      allow create, update: if signedIn(uid) && shortText('name', 20) && request.resource.data.uid == uid;
+      allow delete: if signedIn(uid);
+    }
+
+    // 動態牆
+    match /posts/{postId} {
+      allow read: if authed();
+      allow create: if authed()
+        && request.resource.data.uid == request.auth.uid
+        && shortText('text', 300)
+        && request.resource.data.kind in ['text', 'settle', 'achievement', 'rank']
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'avatar', 'frame', 'text', 'kind', 'createdAt', 'reactions']);
+      // 其他人只能改表情回應
+      allow update: if authed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+      allow delete: if authed() && resource.data.uid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if authed();
+        allow create: if authed()
+          && request.resource.data.uid == request.auth.uid
+          && shortText('text', 200)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt']);
+        allow delete: if authed() && (resource.data.uid == request.auth.uid
+          || get(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid);
+      }
+    }
+
+    // 檢舉：只能新增
+    match /reports/{id} {
+      allow create: if authed()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['by', 'postId', 'commentId', 'reason', 'at']);
     }
 
     // 意見回饋：登入的玩家只能新增，不能讀別人的

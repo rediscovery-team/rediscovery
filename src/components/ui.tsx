@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react';
 import { avatarOf } from '../data';
+import { itemOf } from '../shop';
 
-export function Avatar({ id, size = 'lg' }: { id: string; size?: 'lg' | 'sm' }) {
+export function Avatar({ id, size = 'lg', frame }: { id: string; size?: 'lg' | 'sm' | 'xs'; frame?: string }) {
   const a = avatarOf(id);
-  return (
-    <div className={`avatar ${size === 'sm' ? 'sm' : ''}`} style={{ background: `linear-gradient(135deg, ${a.from}, ${a.to})` }}>
+  const f = itemOf(frame);
+  const inner = (
+    <div className={`avatar ${size !== 'lg' ? size : ''}`} style={{ background: `linear-gradient(135deg, ${a.from}, ${a.to})` }}>
       {a.img ? <img src={a.img} alt="" className="avatar-img" /> : a.glyph}
     </div>
   );
+  if (!f) return inner;
+  return <div className={`avatar-frame ${size}`} style={{ background: f.value }}>{inner}</div>;
 }
 
 export function Modal({
@@ -53,24 +57,5 @@ export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: Na
         ))}
       </div>
     </nav>
-  );
-}
-
-const SOON: Record<Exclude<NavKey, 'quests' | 'insight' | 'tools' | 'season'>, { title: string; items: string[]; ver: string }> = {
-  friends: { title: '好友', items: ['好友列表', '動態牆', '好友連續打卡', '訪客通行證'], ver: 'V1.1' },
-  shop: { title: '商店', items: ['頭像與外框', '主題', 'Pro 訂閱'], ver: 'V2' },
-};
-
-export function ComingSoon({ tab }: { tab: Exclude<NavKey, 'quests' | 'insight' | 'tools' | 'season'> }) {
-  const s = SOON[tab];
-  return (
-    <div className="sys stack" style={{ marginTop: 24 }}>
-      <div className="sys-title">區域未開放</div>
-      <div style={{ fontSize: 24, fontWeight: 800 }}>{s.title}</div>
-      <div className="muted">此區域尚未解鎖，預計在 {s.ver} 開放：</div>
-      <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9 }}>
-        {s.items.map((i) => <li key={i}>{i}</li>)}
-      </ul>
-    </div>
   );
 }

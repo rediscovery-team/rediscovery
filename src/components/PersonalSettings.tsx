@@ -35,8 +35,8 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
       </div>
       <div className="field">
         <label>主題色</label>
-        <div className="theme-row">
-          {THEMES.map((t) => (
+        <div className="theme-row" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))' }}>
+          {THEMES.filter((t) => !t.item || (profile.owned ?? []).includes(t.item)).map((t) => (
             <button
               key={t.id}
               className={`theme-swatch ${theme === t.id ? 'on' : ''}`}
@@ -50,6 +50,13 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
           ))}
         </div>
       </div>
+      <label className="row between" style={{ cursor: 'pointer' }}>
+        <span>
+          <b>懲罰任務</b>
+          <span className="small muted" style={{ display: 'block' }}>完成度低於 50% 的隔天出現；沒做會扣 30 XP</span>
+        </span>
+        <input type="checkbox" checked={!profile.penaltyOff} onChange={(e) => updateProfile(uid, { penaltyOff: !e.target.checked, ...(e.target.checked ? {} : { penalty: null }) })} style={{ width: 22, height: 22, accentColor: 'var(--accent)' }} />
+      </label>
       <div className="small muted">時區：{tz}（依手機設定，每日任務在當地午夜換日）</div>
     </div>
   );

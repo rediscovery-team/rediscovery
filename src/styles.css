@@ -355,3 +355,56 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .stars button.on { color: var(--gold); text-shadow: 0 0 12px rgba(251, 191, 36, 0.7); }
 .stars button:active { transform: scale(0.9); }
 a { color: var(--accent-2); }
+
+/* ===== V1.1 ===== */
+body { background-image: var(--wall, none), radial-gradient(1200px 600px at 50% -200px, rgba(var(--bg-rgb), 0.25), transparent 70%), radial-gradient(600px 400px at 100% 100%, rgba(var(--bg2-rgb), 0.12), transparent 70%); background-attachment: fixed; }
+/* 冰晶 */
+[data-theme='ice'] { --acc-rgb: 186, 230, 253; --accent: #bae6fd; --accent-2: #f0f9ff; --btn-1: #7dd3fc; --btn-2: #0369a1; --btn-line: #e0f2fe; --bg-rgb: 125, 211, 252; --bg2-rgb: 224, 242, 254; }
+/* 薔薇 */
+[data-theme='rose'] { --acc-rgb: 244, 114, 182; --accent: #f472b6; --accent-2: #fbcfe8; --btn-1: #ec4899; --btn-2: #9d174d; --btn-line: #f9a8d4; --bg-rgb: 190, 24, 93; --bg2-rgb: 236, 72, 153; }
+
+.avatar.xs { width: 40px; height: 40px; font-size: 18px; }
+.avatar-frame { display: grid; place-items: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); width: 106px; height: 106px; }
+.avatar-frame.sm { width: 64px; height: 64px; }
+.avatar-frame.xs { width: 46px; height: 46px; }
+.head-btns { display: flex; gap: 8px; }
+.icon-btn { position: relative; }
+.dot-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+/* 懲罰任務 */
+.penalty { border-color: rgba(248, 113, 113, 0.8); box-shadow: 0 0 18px rgba(248, 113, 113, 0.35), inset 0 0 22px rgba(248, 113, 113, 0.08); margin-bottom: 12px; }
+.penalty::before, .penalty::after { border-color: #f87171; }
+.penalty .sys-title { color: #fecaca; border-color: rgba(248, 113, 113, 0.6); text-shadow: 0 0 8px rgba(248, 113, 113, 0.8); }
+.penalty .sys-title::before { color: #f87171; }
+
+/* 清單列 */
+.list-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { min-width: 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-no { width: 28px; text-align: center; font-family: var(--num); font-weight: 800; color: var(--muted); }
+.rank-no.top { color: var(--gold); text-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+.list-row.me { background: rgba(var(--acc-rgb), 0.08); }
+.pill { display: inline-block; padding: 2px 8px; border: 1px solid var(--line-soft); border-radius: 999px; font-size: 12px; }
+.code-box { font-family: var(--num); font-size: 28px; letter-spacing: 0.3em; font-weight: 800; color: var(--accent-2); text-shadow: 0 0 10px rgba(var(--acc-rgb), 0.7); }
+.post { padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
+.post-text { white-space: pre-wrap; word-break: break-word; margin: 8px 0; line-height: 1.6; }
+.react-btn { background: rgba(var(--acc-rgb), 0.06); border: 1px solid var(--line-soft); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+.react-btn.on { border-color: var(--accent); background: rgba(var(--acc-rgb), 0.18); }
+textarea.input { resize: vertical; min-height: 70px; }
+.division { font-weight: 900; font-size: 26px; }
+
+/* 商店 */
+.shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.shop-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
+.shop-item.on { border-color: var(--accent); box-shadow: 0 0 10px rgba(var(--acc-rgb), 0.3); }
+.shop-preview { height: 76px; border-radius: var(--radius); display: grid; place-items: center; background-color: #03060d; border: 1px solid var(--line-soft); }
+
+/* 呼吸 */
+.breath-stage { display: grid; place-items: center; height: min(320px, 80vw); margin: 16px 0; }
+.breath-ball { width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(var(--acc-rgb), 0.55), rgba(var(--acc-rgb), 0.12) 70%); border: 2px solid var(--accent); box-shadow: 0 0 40px rgba(var(--acc-rgb), 0.5); display: grid; place-items: center; text-align: center; }
+.subtitle { min-height: 84px; font-size: 20px; line-height: 1.6; text-align: center; padding: 12px; }
+.ring-meter { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.ring-meter i { display: block; height: 100%; background: var(--accent); }
+.ring-meter i.over { background: var(--danger); }
+.article p { line-height: 1.9; margin: 0 0 12px; }

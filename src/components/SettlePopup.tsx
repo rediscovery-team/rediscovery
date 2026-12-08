@@ -1,11 +1,13 @@
 import { ATTRS, ATTR_LABEL, levelInfo, rankOf, weekDates, ALL_CLEAR_BONUS } from '../game';
 import type { SettleOutcome } from '../store';
 import { Modal } from './ui';
+import { useState } from 'react';
 import RankUp from './RankUp';
 
 const WEEKDAY = ['一', '二', '三', '四', '五', '六', '日'];
 
-export default function SettlePopup({ result, date, onClose }: { result: SettleOutcome; date: string; onClose: () => void }) {
+export default function SettlePopup({ result, date, onClose, onShare }: { result: SettleOutcome; date: string; onClose: () => void; onShare?: () => Promise<unknown> }) {
+  const [shared, setShared] = useState<'idle' | 'busy' | 'done' | 'fail'>('idle');
   const before = levelInfo(result.xpBefore).level;
   const after = levelInfo(result.xpAfter).level;
   const rankUp = rankOf(after) !== rankOf(before);
@@ -54,8 +56,24 @@ export default function SettlePopup({ result, date, onClose }: { result: SettleO
           </div>
         </div>
 
+        {result.crystals > 0 && <div className="small">魔晶石 <b className="num glow-text">+{result.crystals}</b>（可以到商店兌換）</div>}
+        {result.penaltyLoss > 0 && <div className="small" style={{ color: 'var(--danger)' }}>懲罰任務沒有完成：−{result.penaltyLoss} XP</div>}
+        {result.nextPenalty && (
+          <div className="sys penalty small" style={{ padding: 12, textAlign: 'left' }}>
+            今天完成度低於 50%，明天會出現懲罰任務：<b>{result.nextPenalty.task}</b>
+          </div>
+        )}
         {result.xp === 0 && <div className="muted small">今天沒有完成任務。明天，系統會再給你一次機會。</div>}
         <button className="btn primary block" onClick={onClose}>確認</button>
+        {onShare && result.xp > 0 && (
+          <button
+            className="btn ghost block"
+            disabled={shared === 'busy' || shared === 'done'}
+            onClick={() => { setShared('busy'); onShare().then(() => setShared('done'), () => setShared('fail')); }}
+          >
+            {shared === 'done' ? '已分享到動態' : shared === 'fail' ? '分享失敗，再試一次' : '分享到動態'}
+          </button>
+        )}
       </div>
     </Modal>
   );

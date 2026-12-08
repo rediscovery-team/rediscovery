@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch, deleteField,
-  query, orderBy, limit, getDocs,
+  query, orderBy, limit, getDocs, where, deleteDoc,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import {
@@ -11,7 +11,10 @@ import {
 } from './game';
 import type { QuestTemplate } from './data';
 import type { Stats } from './game';
-import { EMPTY_COUNTERS, achievementXp, type Achievement, type Counters } from './achievements';
+import { EMPTY_COUNTERS, TIER, achievementXp, type Achievement, type Counters } from './achievements';
+import { dayRate, settlePenalty, type Penalty } from './game';
+import { crystalsFromTier, crystalsFromXp, type ShopItem, cannotBuy } from './shop';
+import { DIVISIONS, rolloverSeason, seasonLabel } from './season';
 
 const countersOf = (p: Profile): Counters => ({ ...EMPTY_COUNTERS, ...(p.counters ?? {}) });
 
@@ -141,6 +144,9 @@ export interface SettleOutcome extends SettleResult {
   xpAfter: number;
   dayStreak: number;
   activeDates: string[];
+  penaltyLoss: number; // 沒完成懲罰任務被扣的 XP
+  nextPenalty: Penalty | null; // 明天的懲罰任務
+  crystals: number; // 獲得的魔晶石
 }
 
 export async function settle(
@@ -174,11 +180,16 @@ export async function settle(
       tx.update(doc(questsRef(uid), q.id), nextQuestState(q, date, result.ratios[q.id] ?? 0));
     }
     const c = countersOf(profile);
+    const pen = settlePenalty(profile.penalty, date, dayRate(result.ratios), !!profile.penaltyOff);
+    const xpAfter = Math.max(0, profile.xp + result.xp - pen.xpLoss);
+    const crystals = crystalsFromXp(result.xp);
     tx.update(userRef(uid), {
-      xp: profile.xp + result.xp,
+      xp: xpAfter,
       stats: addStats(profile.stats, result.statGains),
       ...streak,
       counters: { ...c, settled: c.settled + 1, allClear: c.allClear + (result.allClear ? 1 : 0) },
+      penalty: pen.next,
+      crystals: (profile.crystals ?? 0) + crystals,
     });
     tx.set(dayRef(uid, date), {
       entries,
@@ -191,9 +202,12 @@ export async function settle(
     return {
       ...result,
       xpBefore: profile.xp,
-      xpAfter: profile.xp + result.xp,
+      xpAfter,
       dayStreak: streak.dayStreak,
       activeDates: streak.activeDates,
+      penaltyLoss: pen.xpLoss,
+      nextPenalty: pen.next && pen.next.date > date ? pen.next : null,
+      crystals,
     };
   });
 }
@@ -215,7 +229,7 @@ export function useDays(uid: string) {
 }
 
 /** 讀取某個子集合最近的紀錄 */
-export function useRecent<T>(uid: string, name: 'workouts' | 'focus' | 'journals', field: string, n = 30) {
+export function useRecent<T>(uid: string, name: 'workouts' | 'focus' | 'journals' | 'mindful', field: string, n = 30) {
   const [items, setItems] = useState<(T & { id: string })[] | null>(null);
   useEffect(
     () =>
@@ -334,7 +348,114 @@ export async function unlockAchievements(uid: string, list: Achievement[]) {
     tx.update(userRef(uid), {
       achievements: { ...have, ...Object.fromEntries(fresh.map((a) => [a.id, now])) },
       xp: profile.xp + xp,
+      crystals: (profile.crystals ?? 0) + fresh.reduce((n, a) => n + crystalsFromTier(a.tier), 0),
     });
     return { fresh, reward: { xp, statGains: {}, xpBefore: profile.xp, xpAfter: profile.xp + xp } as Reward };
+  }).then((r) => {
+    // 訊息中心另外寫，失敗也不影響成就
+    r?.fresh.forEach((a) => addInbox(uid, { type: 'achievement', text: `解鎖成就「${a.title}」（${TIER[a.tier].name}級）` }).catch(() => {}));
+    return r;
   });
+}
+
+// ---------- 懲罰任務 ----------
+
+export async function completePenalty(uid: string) {
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef(uid));
+    const p = (snap.data() as Profile).penalty;
+    if (p && !p.done) tx.update(userRef(uid), { penalty: { ...p, done: true } });
+  });
+}
+
+// ---------- 訊息中心 ----------
+
+export const inboxRef = (uid: string) => collection(db, 'users', uid, 'inbox');
+
+export interface InboxMsg {
+  id: string;
+  type: 'achievement' | 'season' | 'friend' | 'poke' | 'system' | 'comment' | 'levelup';
+  text: string;
+  at: number;
+  from?: string;
+  fromName?: string;
+}
+
+export function useInbox(uid: string) {
+  const [items, setItems] = useState<InboxMsg[]>([]);
+  useEffect(
+    () =>
+      onSnapshot(query(inboxRef(uid), orderBy('at', 'desc'), limit(60)), (s) =>
+        setItems(s.docs.map((d) => ({ ...(d.data() as Omit<InboxMsg, 'id'>), id: d.id }))),
+      ),
+    [uid],
+  );
+  return items;
+}
+
+export async function addInbox(uid: string, msg: Omit<InboxMsg, 'id' | 'at'>) {
+  await setDoc(doc(inboxRef(uid)), { ...msg, at: Date.now() });
+}
+
+// ---------- 賽季 ----------
+
+/** 打開 App 時呼叫：建立本季或結算上一季（發獎勵＋寫訊息） */
+export async function syncSeason(uid: string) {
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef(uid));
+    if (!snap.exists()) return null;
+    const p = snap.data() as Profile;
+    const r = rolloverSeason(p);
+    if (!r) return null;
+    const patch: Partial<Profile> = { season: r.season };
+    if (r.result) {
+      const res = r.result;
+      patch.owned = Array.from(new Set([...(p.owned ?? []), ...res.rewards]));
+      tx.set(doc(db, 'users', uid, 'seasons', res.id), { ...res, at: Date.now() });
+      const move = res.next > res.division ? `晉級到${DIVISIONS[res.next].name}組` : res.next < res.division ? `降到${DIVISIONS[res.next].name}組` : `留在${DIVISIONS[res.next].name}組`;
+      tx.set(doc(inboxRef(uid)), {
+        type: 'season',
+        text: `${seasonLabel(res.id)}結算：本季 ${res.xp.toLocaleString()} XP，${move}。獲得獎勵已放進商店的「我的物品」。`,
+        at: Date.now(),
+      });
+    }
+    tx.update(userRef(uid), patch);
+    return r.result;
+  });
+}
+
+// ---------- 商店 ----------
+
+export async function buyItem(uid: string, item: ShopItem) {
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef(uid));
+    const p = snap.data() as Profile;
+    const why = cannotBuy(p, item);
+    if (why) throw new Error(why);
+    tx.update(userRef(uid), { crystals: (p.crystals ?? 0) - (item.price ?? 0), owned: [...(p.owned ?? []), item.id] });
+  });
+}
+
+// ---------- 卡路里 ----------
+
+export function useMeals<T>(uid: string, date: string) {
+  const [items, setItems] = useState<(T & { id: string })[] | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'users', uid, 'meals'), where('date', '==', date)), (s) => {
+        const list = s.docs.map((d) => ({ ...(d.data() as T), id: d.id }));
+        list.sort((a, b) => ((a as { at?: number }).at ?? 0) - ((b as { at?: number }).at ?? 0));
+        setItems(list);
+      }),
+    [uid, date],
+  );
+  return items;
+}
+
+export async function addMeal(uid: string, meal: Record<string, unknown>) {
+  await setDoc(doc(collection(db, 'users', uid, 'meals')), meal);
+}
+
+export async function deleteMeal(uid: string, id: string) {
+  await deleteDoc(doc(db, 'users', uid, 'meals', id));
 }

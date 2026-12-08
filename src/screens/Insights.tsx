@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { ATTRS, ATTR_LABEL, CHALLENGE_DAYS, todayKey, type Profile, type Quest } from '../game';
-import { CHAPTERS, bars, challengeProgress, habitRates, rangeDates, summary, type Range } from '../insights';
-import { useDays } from '../store';
+import { CHAPTERS, bars, challengeProgress, habitFirstVsNow, habitRates, jobOf, planSuggestions, rangeDates, summary, type Range, type Suggestion } from '../insights';
+import { addQuest, updateQuest, useDays } from '../store';
+import { QUEST_TEMPLATES, fmt } from '../data';
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
 export default function Insights({ uid, profile, quests }: { uid: string; profile: Profile; quests: Quest[] }) {
   const days = useDays(uid);
   const [range, setRange] = useState<Range>('all');
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const today = todayKey();
   const start = profile.challengeStart;
   const qmap = useMemo(() => Object.fromEntries(quests.map((q) => [q.id, q])), [quests]);
@@ -22,6 +24,20 @@ export default function Insights({ uid, profile, quests }: { uid: string; profil
   const habits = habitRates(quests, days, start, today);
   const avgHabit = habits.length ? habits.reduce((a, h) => a + h.rate, 0) / habits.length : 0;
   const statScale = Math.max(20, ...ATTRS.map((a) => profile.stats[a]));
+  const job = jobOf(profile.stats);
+  const compares = quests.map((q) => habitFirstVsNow(q, days, today)).filter((c) => c !== null);
+  const tips = planSuggestions(habits, today).filter((t) => !dismissed.includes(t.text || `add-${t.attr}`));
+  const templateFor = (t: Suggestion) => QUEST_TEMPLATES.find((x) => x.attr === t.attr && !quests.some((q) => q.title === x.title));
+
+  async function apply(t: Suggestion) {
+    if (t.kind === 'add') {
+      const tpl = templateFor(t);
+      if (tpl) await addQuest(uid, tpl, quests.length);
+    } else if (t.questId && t.patch) {
+      await updateQuest(uid, t.questId, t.patch);
+    }
+    setDismissed((d) => [...d, t.text || `add-${t.attr}`]);
+  }
 
   return (
     <div className="stack" style={{ marginTop: 18, gap: 16 }}>
@@ -103,6 +119,72 @@ export default function Insights({ uid, profile, quests }: { uid: string; profil
               </div>
             </div>
           ))
+        )}
+      </section>
+
+      {/* 職業 */}
+      <section className="sys">
+        <div className="sys-title">職業判定</div>
+        <div className="row between" style={{ alignItems: 'flex-end' }}>
+          <div style={{ fontSize: 30, fontWeight: 900 }} className="glow-text">{job.name}</div>
+          <div className="row small">
+            {job.main.map((a) => <span key={a} className="pill" style={{ color: ATTR_LABEL[a].color, borderColor: ATTR_LABEL[a].color }}>{ATTR_LABEL[a].full}</span>)}
+          </div>
+        </div>
+        <div className="muted" style={{ marginTop: 6 }}>{job.desc}</div>
+        <div className="small muted" style={{ marginTop: 6 }}>依五大屬性的分布判定，屬性改變職業也會跟著變。</div>
+      </section>
+
+      {/* 計畫建議 */}
+      <section className="sys">
+        <div className="sys-title">系統建議</div>
+        {tips.length === 0 ? (
+          <div className="small muted">目前的計畫很合適，繼續保持。持續 10 天以上，系統會依完成率給你調整建議。</div>
+        ) : (
+          tips.slice(0, 4).map((t) => {
+            const tpl = t.kind === 'add' ? templateFor(t) : null;
+            if (t.kind === 'add' && !tpl) return null;
+            const text = t.kind === 'add' && tpl ? `你還沒有提升「${ATTR_LABEL[t.attr!].full}」的任務，試試「${tpl.title}」？` : t.text;
+            return (
+              <div key={text} className="habit">
+                <div className="small" style={{ lineHeight: 1.7 }}>
+                  <span className="pill" style={{ marginRight: 6 }}>{t.kind === 'reduce' ? '減量' : t.kind === 'increase' ? '加量' : '新增'}</span>
+                  {text}
+                </div>
+                <div className="row" style={{ marginTop: 6 }}>
+                  <button className="btn sm primary" onClick={() => apply(t)}>{t.kind === 'add' ? '加入任務' : '套用'}</button>
+                  <button className="btn sm ghost" onClick={() => setDismissed((d) => [...d, t.text || `add-${t.attr}`])}>先不要</button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </section>
+
+      {/* 習慣：第 1 週 vs 最近 */}
+      <section className="sys">
+        <div className="sys-title">習慣：第 1 週 vs 最近</div>
+        {compares.length === 0 ? (
+          <div className="small muted">每個習慣記錄滿 8 天後，這裡會比較你剛開始和最近 7 次的表現。</div>
+        ) : (
+          compares.map((c) => {
+            const up = c.now > c.first;
+            const show = (v: number) => (c.kind === 'amount' ? `${fmt(v)} ${c.quest.unit}` : pct(v));
+            return (
+              <div key={c.quest.id} className="growth">
+                <div className="row between">
+                  <b>{c.quest.title}</b>
+                  <span className="small" style={{ color: up ? 'var(--ok)' : c.now < c.first ? 'var(--danger)' : 'var(--muted)' }}>
+                    {up ? '▲ 進步' : c.now < c.first ? '▼ 退步' : '— 持平'}
+                  </span>
+                </div>
+                <div className="row between small muted">
+                  <span>第 1 週平均 <b className="num" style={{ color: 'var(--text)' }}>{show(c.first)}</b></span>
+                  <span>最近平均 <b className="num" style={{ color: 'var(--text)' }}>{show(c.now)}</b></span>
+                </div>
+              </div>
+            );
+          })
         )}
       </section>
 

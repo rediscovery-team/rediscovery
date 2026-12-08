@@ -68,7 +68,7 @@ export interface Profile {
   dayStreak: number;
   bestDayStreak: number;
   lastActiveDate: string | null;
-  activeDates: string[]; // 最近 14 天有完成任務的日期，用於 7 天挑戰
+  activeDates: string[]; // 最近 66 天有完成任務的日期（7 天挑戰、好友雙人連續）
   onboarded: boolean;
   createdAt: number;
   homeIcon?: string; // 主畫面圖示
@@ -81,6 +81,43 @@ export interface Profile {
   theme?: string; // 主題色
   tourDone?: boolean; // 新手導覽已看過
   feedbackAt?: number; // 上次填寫（或略過）回饋問卷的時間
+  penalty?: Penalty | null; // 懲罰任務
+  penaltyOff?: boolean; // 關閉懲罰任務
+  crystals?: number; // 魔晶石（商店貨幣）
+  owned?: string[]; // 已擁有的商店物品
+  frame?: string; // 頭像外框
+  wallpaper?: string; // 桌布
+  season?: SeasonState; // 本月賽季
+  friendCode?: string; // 好友代碼
+  blocked?: string[]; // 封鎖的玩家 uid
+  nutrition?: NutritionGoal; // 卡路里目標
+  inboxSeen?: number; // 訊息中心最後查看時間
+}
+
+export interface SeasonState {
+  id: string; // YYYY-MM
+  baseXp: number; // 賽季開始時的總 XP，本季 XP = xp - baseXp
+  division: number; // 組別 0–4
+}
+
+export interface NutritionGoal {
+  sex: 'm' | 'f';
+  age: number;
+  height: number; // cm
+  weight: number; // kg
+  activity: number; // 活動係數 1.2–1.9
+  goal: 'lose' | 'keep' | 'gain';
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export interface Penalty {
+  date: string; // 需要完成的日期
+  from: string; // 因為哪一天沒做完
+  task: string;
+  done: boolean;
 }
 
 // ---------- 日期 ----------
@@ -228,7 +265,7 @@ export function nextDayStreak(
   else if (p.lastActiveDate !== date) dayStreak = 1;
   const activeDates = Array.from(new Set([...(p.activeDates ?? []), date]))
     .sort()
-    .slice(-14);
+    .slice(-66);
   return {
     dayStreak,
     bestDayStreak: Math.max(p.bestDayStreak, dayStreak),
@@ -255,4 +292,50 @@ export function initialStats(answers: Partial<Record<Attr, number>>): Stats {
   const s = {} as Stats;
   for (const a of ATTRS) s[a] = 5 + 3 * Math.max(0, Math.min(2, answers[a] ?? 0));
   return s;
+}
+
+// ---------- 懲罰任務 ----------
+
+export const PENALTY_XP = 30;
+export const PENALTY_RATE = 0.5;
+export const PENALTY_TASKS = [
+  '伏地挺身 20 下',
+  '深蹲 30 下',
+  '平板支撐 1 分鐘',
+  '開合跳 50 下',
+  '整理房間 10 分鐘',
+  '快走 15 分鐘',
+  '靠牆深蹲 1 分鐘',
+  '冷水洗臉＋寫下明天的 3 件事',
+];
+
+function hash(s: string): number {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+export function penaltyTask(date: string): string {
+  return PENALTY_TASKS[hash(date) % PENALTY_TASKS.length];
+}
+
+/** 當天平均完成度（只算有任務的日子） */
+export function dayRate(ratios: Record<string, number>): number {
+  const v = Object.values(ratios);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1;
+}
+
+/**
+ * 結算時處理懲罰任務：
+ * - 當天有懲罰任務但沒完成 → 扣 PENALTY_XP
+ * - 當天完成度低於 50% → 隔天出現新的懲罰任務
+ */
+export function settlePenalty(current: Penalty | null | undefined, date: string, rate: number, off = false) {
+  const due = current && current.date === date ? current : null;
+  const xpLoss = due && !due.done ? PENALTY_XP : 0;
+  const next: Penalty | null =
+    !off && rate < PENALTY_RATE
+      ? { date: addDays(date, 1), from: date, task: penaltyTask(addDays(date, 1)), done: false }
+      : current && current.date > date ? current : null;
+  return { xpLoss, next };
 }

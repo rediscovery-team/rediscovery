@@ -5,8 +5,10 @@ export const THEMES = [
   { id: 'flame', name: '赤焰紅', color: '#f87171' },
   { id: 'jade', name: '翠綠', color: '#34d399' },
   { id: 'gold', name: '黃金', color: '#fbbf24' },
-] as const;
-export type ThemeId = (typeof THEMES)[number]['id'];
+  { id: 'ice', name: '冰晶', color: '#bae6fd', item: 'theme-ice' },
+  { id: 'rose', name: '薔薇', color: '#f472b6', item: 'theme-rose' },
+] as { id: string; name: string; color: string; item?: string }[];
+export type ThemeId = string;
 
 export function currentTheme(): ThemeId {
   const t = (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) || 'system';
