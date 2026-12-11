@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
+import { currentStyle, pickStyle, type UiStyle } from '../theme';
 
 const ERRORS: Record<string, string> = {
   'auth/invalid-credential': 'Email 或密碼不正確',
@@ -29,6 +30,8 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [style, setStyle] = useState<UiStyle>(currentStyle());
+  const choose = (v: UiStyle) => { setStyle(v); pickStyle(v); };
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -73,6 +76,21 @@ export default function Login() {
             REDISCOVERY
           </div>
           <div className="muted" style={{ marginTop: 6 }}>把人生變成一場升級遊戲</div>
+        </div>
+
+        <div className="style-pick" role="group" aria-label="選擇介面風格">
+          <div className="style-pick-title">先選一個你喜歡的介面</div>
+          <div className="style-pick-row">
+            <button type="button" className={`style-opt chuuni ${style === 'chuuni' ? 'on' : ''}`} aria-pressed={style === 'chuuni'} onClick={() => choose('chuuni')}>
+              <b>中二版</b>
+              <span>系統視窗、霓虹升級感</span>
+            </button>
+            <button type="button" className={`style-opt oldschool ${style === 'oldschool' ? 'on' : ''}`} aria-pressed={style === 'oldschool'} onClick={() => choose('oldschool')}>
+              <b>Old school</b>
+              <span>大字、淺色、好按</span>
+            </button>
+          </div>
+          <div className="small muted">之後在「設定 → 長輩模式」也可以切換</div>
         </div>
 
         <div className="sys stack">

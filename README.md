@@ -50,6 +50,12 @@ firebase emulators:start --only auth,firestore   # 需要在 firebase.json 加 e
 VITE_EMULATOR=1 npm run dev
 ```
 
+## 介面風格（中二版／Old school）
+
+- 登入畫面先選介面：**中二版**（原本的系統視窗霓虹風）或 **Old school**（長輩友善：淺色暖底、內文 19px 起、按鈕 48–56px、不發光）
+- 登入後也能在「設定 → 長輩模式」切換；選擇會存進玩家資料（`theme: 'elder'`），換手機也一樣
+- 樣式在 `src/elder.css`（`html[data-theme='elder']`）
+
 ## 頁面
 
 - App：https://rediscovery.web.app
