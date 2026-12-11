@@ -7,6 +7,8 @@ export const THEMES = [
   { id: 'gold', name: '黃金', color: '#fbbf24' },
   { id: 'ice', name: '冰晶', color: '#bae6fd', item: 'theme-ice' },
   { id: 'rose', name: '薔薇', color: '#f472b6', item: 'theme-rose' },
+  // 長輩模式：淺色暖底、大字、大按鈕（樣式在 src/elder.css）
+  { id: 'elder', name: '長輩模式', color: '#c2410c' },
 ] as { id: string; name: string; color: string; item?: string }[];
 export type ThemeId = string;
 
@@ -18,9 +20,35 @@ export function currentTheme(): ThemeId {
 export function applyTheme(id: ThemeId) {
   if (id === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = id;
+  // 手機上方狀態列的顏色跟著深／淺色走
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', id === 'elder' ? '#fbf7f0' : '#03060d');
   try {
     localStorage.setItem('theme', id);
   } catch {
     /* 私密瀏覽可能不能存 */
+  }
+}
+
+// 登入前在登入畫面選的介面風格（中二版／Old school），登入後要蓋過雲端存的主題
+export type UiStyle = 'chuuni' | 'oldschool';
+export function currentStyle(): UiStyle {
+  return currentTheme() === 'elder' ? 'oldschool' : 'chuuni';
+}
+export function pickStyle(style: UiStyle) {
+  applyTheme(style === 'oldschool' ? 'elder' : 'system');
+  try {
+    localStorage.setItem('stylePicked', '1');
+  } catch {
+    /* 私密瀏覽可能不能存 */
+  }
+}
+/** 讀取並清除「登入前選過風格」的記號 */
+export function takeStylePicked(): boolean {
+  try {
+    const v = localStorage.getItem('stylePicked') === '1';
+    localStorage.removeItem('stylePicked');
+    return v;
+  } catch {
+    return false;
   }
 }

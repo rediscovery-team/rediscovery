@@ -33,10 +33,17 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
         </div>
         {saved && <span className="small muted">{saved}</span>}
       </div>
+      <label className="row between elder-toggle" style={{ cursor: 'pointer' }}>
+        <span>
+          <b>長輩模式</b>
+          <span className="small muted" style={{ display: 'block' }}>淺色底、大字、大按鈕，看得清楚也比較好按</span>
+        </span>
+        <input type="checkbox" checked={theme === 'elder'} onChange={(e) => pickTheme(e.target.checked ? 'elder' : 'system')} style={{ width: 28, height: 28, accentColor: 'var(--accent)' }} />
+      </label>
       <div className="field">
         <label>主題色</label>
         <div className="theme-row" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))' }}>
-          {THEMES.filter((t) => !t.item || (profile.owned ?? []).includes(t.item)).map((t) => (
+          {THEMES.filter((t) => t.id !== 'elder' && (!t.item || (profile.owned ?? []).includes(t.item))).map((t) => (
             <button
               key={t.id}
               className={`theme-swatch ${theme === t.id ? 'on' : ''}`}

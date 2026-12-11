@@ -1,0 +1,144 @@
+/* ===== 長輩模式（A 溫暖晨光） =====
+   設定 → 長輩模式 開啟（html 的 data-theme="elder"）。
+   原則：淺色暖底、深字（內文對比 7:1 以上）、字放大、按鈕至少 48–56px、不靠發光。 */
+[data-theme='elder'] {
+  --bg: #fbf7f0;
+  --panel: #ffffff;
+  --panel-solid: #ffffff;
+  --acc-rgb: 194, 65, 12;
+  --accent: #c2410c;
+  --accent-2: #9a3412;
+  --btn-1: #c2410c;
+  --btn-2: #c2410c;
+  --btn-line: #c2410c;
+  --bg-rgb: 251, 247, 240;
+  --bg2-rgb: 251, 247, 240;
+  --line: #d9c9b3;
+  --line-soft: #e7dccb;
+  --glow: none;
+  --text: #1f1a17;
+  --muted: #5c4f45;
+  --danger: #b91c1c;
+  --gold: #a16207;
+  --ok: #166534;
+  --num: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+  --radius: 16px;
+  color-scheme: light;
+}
+
+/* 不要發光、霓虹、毛玻璃、角標 */
+[data-theme='elder'] * { text-shadow: none !important; }
+[data-theme='elder'] body { background: var(--bg); font-size: 19px; line-height: 1.6; }
+[data-theme='elder'] .sys { box-shadow: none; backdrop-filter: none; border: 2px solid var(--line-soft); padding: 20px; }
+[data-theme='elder'] .sys::before, [data-theme='elder'] .sys::after { display: none; }
+[data-theme='elder'] .sys-title { font-size: 18px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent-2); border: 0; padding: 0; }
+[data-theme='elder'] .sys-title::before { content: none; }
+[data-theme='elder'] .num { letter-spacing: 0; }
+[data-theme='elder'] .small { font-size: 16px; }
+[data-theme='elder'] .muted { color: var(--muted); }
+[data-theme='elder'] a { color: var(--accent-2); }
+
+/* 按鈕：大、好按、主按鈕實心橘底白字 */
+[data-theme='elder'] .btn { min-height: 56px; padding: 12px 20px; font-size: 19px; font-weight: 700; letter-spacing: 0; background: #ffffff; border: 2px solid var(--line); color: var(--text); box-shadow: none; }
+[data-theme='elder'] .btn:hover { background: #fdf1e4; box-shadow: none; }
+[data-theme='elder'] .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+[data-theme='elder'] .btn.primary:hover { background: #9a3412; }
+[data-theme='elder'] .btn.ghost { background: #ffffff; border-color: var(--line); }
+[data-theme='elder'] .btn.danger { background: #ffffff; border-color: #b91c1c; color: #b91c1c; }
+[data-theme='elder'] .btn.sm { min-height: 48px; padding: 8px 14px; font-size: 17px; }
+[data-theme='elder'] .btn:disabled { opacity: 0.5; }
+[data-theme='elder'] .icon-btn { width: 52px; height: 52px; background: #ffffff; border: 2px solid var(--line-soft); }
+
+/* 表單 */
+[data-theme='elder'] .field label { font-size: 17px; color: var(--muted); letter-spacing: 0; }
+[data-theme='elder'] .input, [data-theme='elder'] select.input { min-height: 52px; font-size: 19px; background: #ffffff; border: 2px solid var(--line); }
+[data-theme='elder'] .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.2); }
+[data-theme='elder'] .choice { min-height: 56px; background: #ffffff; border: 2px solid var(--line-soft); font-size: 19px; }
+[data-theme='elder'] .choice.on { background: #fde7d3; border-color: var(--accent); box-shadow: none; }
+[data-theme='elder'] .seg { border: 2px solid var(--line); }
+[data-theme='elder'] .seg button { min-height: 48px; font-size: 17px; border-right: 2px solid var(--line-soft); }
+[data-theme='elder'] .seg button.on { background: var(--accent); color: #ffffff; }
+[data-theme='elder'] .tab { min-height: 48px; font-size: 18px; background: #ffffff; border: 2px solid var(--line-soft); }
+[data-theme='elder'] .tab.on { background: var(--text); color: #ffffff; border-color: var(--text); }
+[data-theme='elder'] .tab em { font-size: 15px; }
+
+/* 頂部、角色卡 */
+[data-theme='elder'] .chip { font-size: 16px; padding: 8px 12px; background: #ffffff; border: 2px solid var(--line-soft); }
+[data-theme='elder'] .chip.hot { border-color: #f2c9a0; color: #9a3412; }
+[data-theme='elder'] .day-big small { font-size: 20px; }
+[data-theme='elder'] .player-name { font-size: 26px; }
+[data-theme='elder'] .xp-bar span { height: 14px; background: #f1e6d6; border: 0; border-radius: 4px; }
+[data-theme='elder'] .xp-bar span.on { background: var(--accent); box-shadow: none; }
+[data-theme='elder'] .stat .k { font-size: 15px; }
+[data-theme='elder'] .stat .v { font-size: 19px; }
+[data-theme='elder'] .stat .bar { height: 6px; background: #f1e6d6; }
+[data-theme='elder'] .avatar { text-shadow: none; }
+[data-theme='elder'] .rank { font-size: 16px; border: 2px solid var(--line); }
+
+/* 任務卡：大標題、大打勾鈕，完成用按的（不用滑） */
+[data-theme='elder'] .swipe-under { background: #f1e6d6; border: 2px solid var(--line-soft); }
+[data-theme='elder'] .swipe-btn { font-size: 16px; }
+[data-theme='elder'] .quest { background: #ffffff; border: 2px solid var(--line-soft); padding: 18px; }
+[data-theme='elder'] .quest::after { display: none; }
+[data-theme='elder'] .quest .accent { width: 6px; box-shadow: none !important; }
+[data-theme='elder'] .quest-art { width: 56px; height: 56px; background: #fde7d3; border: 0; border-radius: 50%; }
+[data-theme='elder'] .quest-title { font-size: 22px; font-weight: 700; letter-spacing: 0; }
+[data-theme='elder'] .quest-meta { font-size: 16px; gap: 6px 12px; color: var(--muted); }
+[data-theme='elder'] .quest-meta span[style] { filter: brightness(0.55) saturate(1.4); }
+[data-theme='elder'] .quest-progress { height: 10px; background: #f1e6d6; border-radius: 5px; }
+[data-theme='elder'] .quest-progress i { box-shadow: none; border-radius: 5px; }
+[data-theme='elder'] .check { width: 60px; height: 60px; font-size: 28px; font-weight: 700; border: 3px solid var(--accent); color: var(--accent); background: #ffffff; border-radius: 50%; }
+[data-theme='elder'] .check.done { background: #166534; border-color: #166534; color: #ffffff; box-shadow: none; }
+[data-theme='elder'] .quest-actions { gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+[data-theme='elder'] .empty { border: 2px dashed var(--line); font-size: 19px; }
+
+/* 底部：結算列與導覽加大，文字看得清楚 */
+[data-theme='elder'] .settle-bar { bottom: calc(86px + env(safe-area-inset-bottom)); background: #ffffff; border: 2px solid var(--line); box-shadow: 0 4px 16px rgba(31, 26, 23, 0.12); }
+[data-theme='elder'] .app { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+[data-theme='elder'] .bottom-nav { height: calc(78px + env(safe-area-inset-bottom)); background: #ffffff; border-top: 2px solid var(--line-soft); }
+[data-theme='elder'] .bottom-nav button { font-size: 15px; font-weight: 500; color: #3d3530; }
+[data-theme='elder'] .bottom-nav button b { font-size: 24px; }
+[data-theme='elder'] .bottom-nav button.on { color: var(--accent-2); font-weight: 700; background: #fde7d3; }
+
+/* 彈窗 */
+[data-theme='elder'] .overlay { background: rgba(31, 26, 23, 0.55); }
+[data-theme='elder'] .big-xp { color: var(--accent); }
+[data-theme='elder'] .levelup { color: var(--accent-2); }
+[data-theme='elder'] .stepper button { width: 64px; height: 64px; font-size: 28px; background: #ffffff; border: 2px solid var(--line); }
+[data-theme='elder'] .week .d { font-size: 16px; }
+
+/* 其他畫面的深色底塊改成淺色 */
+[data-theme='elder'] .theme-swatch,
+[data-theme='elder'] .badge-cell,
+[data-theme='elder'] .tile,
+[data-theme='elder'] .tool-card,
+[data-theme='elder'] .post,
+[data-theme='elder'] .shop-item { background: #ffffff; border: 2px solid var(--line-soft); box-shadow: none; }
+[data-theme='elder'] .shop-preview { background-color: #f1e6d6; }
+[data-theme='elder'] .tool-card b { font-size: 20px; }
+[data-theme='elder'] .tile .k, [data-theme='elder'] .badge-name, [data-theme='elder'] .pill, [data-theme='elder'] .chapter { font-size: 15px; }
+[data-theme='elder'] .badge-prog, [data-theme='elder'] .bar-label, [data-theme='elder'] .avg-line span { font-size: 14px; }
+[data-theme='elder'] .bar-track, [data-theme='elder'] .habit-track, [data-theme='elder'] .ring-meter, [data-theme='elder'] .meter { background: #f1e6d6; border: 0; }
+[data-theme='elder'] .bar-fill { background: var(--accent); box-shadow: none; }
+[data-theme='elder'] .meter > div { background: var(--accent); box-shadow: none; }
+[data-theme='elder'] .chapter.past { background: #fde7d3; color: var(--accent-2); }
+[data-theme='elder'] .chapter.now { box-shadow: none; border: 2px solid var(--accent); }
+[data-theme='elder'] .ring-fg { filter: none; }
+[data-theme='elder'] .ring-bg { stroke: #f1e6d6; }
+[data-theme='elder'] .breath-ball { box-shadow: none; }
+[data-theme='elder'] .code-box { color: var(--accent-2); }
+[data-theme='elder'] .react-btn { min-height: 44px; font-size: 16px; background: #ffffff; }
+[data-theme='elder'] .list-row { min-height: 60px; }
+[data-theme='elder'] .mini-stepper button { width: 44px; height: 44px; }
+[data-theme='elder'] .flame.on { filter: none; }
+[data-theme='elder'] .stars button { color: #c9b8a3; }
+[data-theme='elder'] .rankup-new { color: var(--accent-2); }
+[data-theme='elder'] .penalty { box-shadow: none; border-color: #b91c1c; }
+[data-theme='elder'] .penalty .sys-title { color: #b91c1c; }
+[data-theme='elder'] .elder-toggle { padding: 14px; border: 2px solid var(--accent); border-radius: var(--radius); background: #fff4e8; }
+
+/* 動畫減少 */
+[data-theme='elder'] .levelup, [data-theme='elder'] .rankup-rays, [data-theme='elder'] .typing { animation: none; }
+[data-theme='elder'] .typing { border-right: 0; white-space: normal; }
+[data-theme='elder'] .settle-bar { padding: 10px 14px; }
+[data-theme='elder'] .settle-bar .btn.ghost { color: var(--accent-2) !important; min-height: 40px; background: transparent; text-decoration: underline; }

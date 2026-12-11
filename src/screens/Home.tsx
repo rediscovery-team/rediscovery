@@ -10,7 +10,7 @@ import ReminderSettings from '../components/ReminderSettings';
 import PersonalSettings from '../components/PersonalSettings';
 import Tour from '../components/Tour';
 import Feedback from '../components/Feedback';
-import { THEMES, applyTheme, currentTheme, type ThemeId } from '../theme';
+import { THEMES, applyTheme, currentTheme, takeStylePicked, type ThemeId } from '../theme';
 import { enablePush, pushState } from '../push';
 import { AchievementCard } from './Achievements';
 import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
@@ -91,7 +91,13 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [error, setError] = useState('');
 
   // 換手機登入時，套用之前選過的主題色
+  // 但如果剛在登入畫面選過風格（中二版／Old school），以剛選的為準並存回雲端
   useEffect(() => {
+    if (takeStylePicked()) {
+      const now = currentTheme();
+      if (profile.theme !== now) updateProfile(uid, { theme: now }).catch(() => {});
+      return;
+    }
     const t = profile.theme as ThemeId | undefined;
     if (t && t !== currentTheme() && THEMES.some((x) => x.id === t)) applyTheme(t);
   }, [profile.theme]);
