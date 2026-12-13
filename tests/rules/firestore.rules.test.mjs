@@ -142,3 +142,22 @@ test('動態牆：發文、回應、留言、檢舉', async () => {
   await assertFails(getDocs(collection(other(), 'reports')));
   await assertSucceeds(deleteDoc(doc(me(), 'posts/p1')));
 });
+
+test('運動影片：登入就能看，只有管理員能新增刪除', async () => {
+  const v = { title: '椅子健康操', youtubeId: 'abcdefghijk', kind: 'long', minutes: 30, note: '', by: 'alice', createdAt: 1 };
+  await assertFails(setDoc(doc(me(), 'videos/v1'), v));
+  await assertFails(setDoc(doc(me(), 'admins/alice'), { at: 1 }));
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'admins/alice'), { at: 1 });
+  });
+  await assertSucceeds(getDoc(doc(me(), 'admins/alice')));
+  await assertFails(getDoc(doc(other(), 'admins/alice')));
+  await assertSucceeds(setDoc(doc(me(), 'videos/v1'), v));
+  await assertFails(setDoc(doc(me(), 'videos/v2'), { ...v, youtubeId: 'bad id' }));
+  await assertFails(setDoc(doc(me(), 'videos/v3'), { ...v, kind: 'other' }));
+  await assertFails(setDoc(doc(other(), 'videos/v4'), v));
+  await assertSucceeds(getDoc(doc(other(), 'videos/v1')));
+  await assertFails(getDoc(doc(guest(), 'videos/v1')));
+  await assertFails(deleteDoc(doc(other(), 'videos/v1')));
+  await assertSucceeds(deleteDoc(doc(me(), 'videos/v1')));
+});

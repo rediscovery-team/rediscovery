@@ -7,6 +7,8 @@ import Breath from '../tools/Breath';
 import Meditation from '../tools/Meditation';
 import Calories from '../tools/Calories';
 import Library from '../tools/Library';
+import ElderExercise from '../tools/ElderExercise';
+import { isElder } from '../elder';
 
 type ToolKey = 'workout' | 'focus' | 'journal' | 'breath' | 'meditate' | 'calories' | 'library';
 
@@ -30,7 +32,13 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
     return null;
   });
   const back = () => setOpen(null);
+  const elder = isElder();
+  // 長輩版：鍛煉換成不用器材的「運動」，不顯示專注鎖定與卡路里
+  const tools = elder
+    ? TOOLS.filter((t) => t.key !== 'focus' && t.key !== 'calories').map((t) => (t.key === 'workout' ? { ...t, name: '運動', desc: '不用器材・示範影片・健康操' } : t))
+    : TOOLS;
 
+  if (open === 'workout' && elder) return <ElderExercise uid={uid} quests={quests} onBack={back} />;
   if (open === 'workout') return <Workout uid={uid} quests={quests} onBack={back} />;
   if (open === 'focus') return <Focus uid={uid} quests={quests} onBack={back} />;
   if (open === 'journal') return <Journal uid={uid} quests={quests} onBack={back} />;
@@ -41,9 +49,9 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
 
   return (
     <div style={{ marginTop: 18 }}>
-      <div style={{ fontSize: 28, fontWeight: 900, marginBottom: 14 }}>工具</div>
+      <div style={{ fontSize: 28, fontWeight: 900, marginBottom: 14 }}>{elder ? '小幫手' : '工具'}</div>
       <div className="tool-grid">
-        {TOOLS.map((t) => (
+        {tools.map((t) => (
           <button
             key={t.name}
             className={`tool-card ${t.key ? '' : 'locked'}`}

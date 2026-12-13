@@ -98,6 +98,29 @@ service cloud.firestore {
       }
     }
 
+    // 管理員名單：只能在 Firebase Console 新增（文件 id = 管理員的 uid），本人可以讀自己那一筆
+    match /admins/{uid} {
+      allow read: if signedIn(uid);
+    }
+
+    function isAdmin() {
+      return authed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // 運動影片（長輩版小幫手）：登入的人都能看；只有管理員能新增、修改、刪除
+    match /videos/{id} {
+      allow read: if authed();
+      allow create, update: if isAdmin()
+        && shortText('title', 60)
+        && request.resource.data.youtubeId is string
+        && request.resource.data.youtubeId.matches('^[A-Za-z0-9_-]{11}$')
+        && request.resource.data.kind in ['demo', 'long']
+        && request.resource.data.minutes is int
+        && request.resource.data.minutes >= 0 && request.resource.data.minutes <= 300
+        && request.resource.data.keys().hasOnly(['title', 'youtubeId', 'kind', 'minutes', 'note', 'by', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
     // 檢舉：只能新增
     match /reports/{id} {
       allow create: if authed()
