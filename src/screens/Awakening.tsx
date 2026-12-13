@@ -5,7 +5,7 @@ import { PICKABLE_AVATARS, ELDER_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, 
 import { applyHomeIcon, type HomeIconId } from '../homeIcon';
 import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, initialStats, type Attr } from '../game';
 import { completeAwakening } from '../store';
-import { isElder, ELDER_QUESTIONS, ELDER_TEMPLATES } from '../elder';
+import { isElder, ELDER_QUESTIONS, ELDER_TEMPLATES, ELDER_DEFAULT_PICKS } from '../elder';
 import { Avatar } from '../components/ui';
 
 const STEPS = 4;
@@ -18,7 +18,7 @@ export default function Awakening({ uid }: { uid: string }) {
   const [name, setName] = useState(auth.currentUser?.displayName?.slice(0, 20) ?? '');
   const [avatar, setAvatar] = useState<string>(() => (isElder() ? ELDER_AVATARS : PICKABLE_AVATARS)[0].id);
   const [answers, setAnswers] = useState<Partial<Record<Attr, number>>>({});
-  const [picked, setPicked] = useState<string[]>(() => (isElder() ? ['e-walk', 'e-water', 'e-medicine'] : ['wake', 'water', 'read']));
+  const [picked, setPicked] = useState<string[]>(() => (isElder() ? ELDER_DEFAULT_PICKS : ['wake', 'water', 'read']));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -136,7 +136,7 @@ export default function Awakening({ uid }: { uid: string }) {
         {step === 3 && (
           <div className="sys stack">
             <div className="sys-title">{elder ? '挑幾個每天的活動' : '選擇每日任務'}</div>
-            <div className="muted small">{elder ? '先挑 2–4 個就好，之後隨時可以改。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
+            <div className="muted small">{elder ? '已經幫您勾好最重要的 4 個，之後隨時可以加。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
             {TEMPLATES.map((t) => {
               const on = picked.includes(t.key);
               return (
@@ -153,6 +153,7 @@ export default function Awakening({ uid }: { uid: string }) {
                     <span style={{ color: ATTR_LABEL[t.attr].color }}>{ATTR_LABEL[t.attr].full}</span>
                     ・{t.freqPerWeek === 7 ? '每天' : elder ? `一週 ${t.freqPerWeek} 次` : `${t.freqPerWeek}x/週`}{elder ? '' : `・${DIFFICULTY_LABEL[t.difficulty]}`}
                   </div>
+                  {elder && t.note && <div className="small muted" style={{ marginTop: 2 }}>{t.note}</div>}
                 </button>
               );
             })}
