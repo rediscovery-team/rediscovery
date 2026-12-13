@@ -1,3 +1,4 @@
+import { isElder } from '../elder';
 import { useState } from 'react';
 import type { Profile, Quest } from '../game';
 import { DIVISIONS, PROMOTE_AT, KEEP_AT, seasonDaysLeft, seasonField, seasonId, seasonLabel, seasonXp, toPromote } from '../season';
@@ -9,6 +10,8 @@ type Board = 'friends' | 'division' | 'all';
 
 export default function Season({ uid, profile, quests }: { uid: string; profile: Profile; quests: Quest[] }) {
   const [view, setView] = useState<'season' | 'achieve'>('season');
+  // 長輩模式不比賽：只看自己的獎章
+  if (isElder()) return <div className="stack" style={{ marginTop: 18, gap: 14 }}><Achievements profile={profile} quests={quests} /></div>;
   return (
     <div className="stack" style={{ marginTop: 18, gap: 14 }}>
       <div className="seg">

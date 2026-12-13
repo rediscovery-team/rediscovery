@@ -5,21 +5,25 @@ import { PICKABLE_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, homeIconOfAvata
 import { applyHomeIcon, type HomeIconId } from '../homeIcon';
 import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, initialStats, type Attr } from '../game';
 import { completeAwakening } from '../store';
+import { isElder, ELDER_QUESTIONS, ELDER_TEMPLATES } from '../elder';
 import { Avatar } from '../components/ui';
 
 const STEPS = 4;
 
 export default function Awakening({ uid }: { uid: string }) {
+  const elder = isElder();
+  const QUESTIONS = elder ? ELDER_QUESTIONS : AWAKENING_QUESTIONS;
+  const TEMPLATES = elder ? ELDER_TEMPLATES : QUEST_TEMPLATES;
   const [step, setStep] = useState(0);
   const [name, setName] = useState(auth.currentUser?.displayName?.slice(0, 20) ?? '');
   const [avatar, setAvatar] = useState<string>(PICKABLE_AVATARS[0].id);
   const [answers, setAnswers] = useState<Partial<Record<Attr, number>>>({});
-  const [picked, setPicked] = useState<string[]>(['wake', 'water', 'read']);
+  const [picked, setPicked] = useState<string[]>(() => (isElder() ? ['e-walk', 'e-water', 'e-medicine'] : ['wake', 'water', 'read']));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const stats = initialStats(answers);
-  const allAnswered = AWAKENING_QUESTIONS.every((q) => answers[q.attr] !== undefined);
+  const allAnswered = QUESTIONS.every((q) => answers[q.attr] !== undefined);
 
   async function finish() {
     setBusy(true);
@@ -31,7 +35,7 @@ export default function Awakening({ uid }: { uid: string }) {
         name,
         avatar,
         answers,
-        templates: QUEST_TEMPLATES.filter((t) => picked.includes(t.key)),
+        templates: TEMPLATES.filter((t) => picked.includes(t.key)),
       });
     } catch {
       setError('系統寫入失敗，請檢查網路後再試一次');
@@ -48,29 +52,44 @@ export default function Awakening({ uid }: { uid: string }) {
 
         {step === 0 && (
           <div className="sys stack">
-            <div className="sys-title">系統通知</div>
-            <div className="typing" style={{ fontSize: 18, fontWeight: 700 }}>你已滿足成為「玩家」的條件。</div>
-            <div style={{ lineHeight: 1.8 }}>
-              從今天起，系統會每天發布任務。完成任務可以獲得經驗值、提升屬性與等級。
-              <br />
-              接下來的 <b className="num glow-text">66</b> 天，是你重新認識自己的旅程。
-            </div>
-            <div className="muted small">要接受嗎？</div>
-            <button className="btn primary block" onClick={() => setStep(1)}>接受</button>
+            {elder ? (
+              <>
+                <div className="sys-title">歡迎</div>
+                <div style={{ fontSize: 24, fontWeight: 900 }}>每天動一動，身體好、心情好</div>
+                <div style={{ lineHeight: 1.8 }}>
+                  每天挑幾個簡單的小活動，像散步、喝水、打電話給家人。做完按一下，就會累積活力值。
+                  <br />
+                  沒做完也不會扣分，慢慢來就好。
+                </div>
+                <button className="btn primary block" onClick={() => setStep(1)}>開始</button>
+              </>
+            ) : (
+              <>
+                <div className="sys-title">系統通知</div>
+                <div className="typing" style={{ fontSize: 18, fontWeight: 700 }}>你已滿足成為「玩家」的條件。</div>
+                <div style={{ lineHeight: 1.8 }}>
+                  從今天起，系統會每天發布任務。完成任務可以獲得經驗值、提升屬性與等級。
+                  <br />
+                  接下來的 <b className="num glow-text">66</b> 天，是你重新認識自己的旅程。
+                </div>
+                <div className="muted small">要接受嗎？</div>
+                <button className="btn primary block" onClick={() => setStep(1)}>接受</button>
+              </>
+            )}
             <button className="btn ghost sm" onClick={() => signOut(auth)}>登出</button>
           </div>
         )}
 
         {step === 1 && (
           <div className="sys stack">
-            <div className="sys-title">玩家登錄</div>
+            <div className="sys-title">{elder ? '怎麼稱呼您' : '玩家登錄'}</div>
             <div style={{ display: 'flex', justifyContent: 'center' }}><Avatar id={avatar} /></div>
             <div className="field">
-              <label htmlFor="name">玩家名稱</label>
-              <input id="name" className="input" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder="你的名字" />
+              <label htmlFor="name">{elder ? '您的稱呼（例如：王阿姨、陳伯伯）' : '玩家名稱'}</label>
+              <input id="name" className="input" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder={elder ? '王阿姨' : '你的名字'} />
             </div>
             <div className="field">
-              <label>選擇你的角色（每個角色獲得的 XP 都一樣，也會是主畫面圖示）</label>
+              <label>{elder ? '選一個頭像' : '選擇你的角色（每個角色獲得的 XP 都一樣，也會是主畫面圖示）'}</label>
               <div className="avatars">
                 {PICKABLE_AVATARS.map((a) => (
                   <button key={a.id} className={`avatar-pick ${avatar === a.id ? 'on' : ''}`} onClick={() => setAvatar(a.id)} aria-label={a.glyph}>
@@ -85,9 +104,9 @@ export default function Awakening({ uid }: { uid: string }) {
 
         {step === 2 && (
           <div className="sys stack">
-            <div className="sys-title">能力檢測</div>
-            <div className="muted small">誠實回答，系統會依此計算你的初始屬性。</div>
-            {AWAKENING_QUESTIONS.map((q) => (
+            <div className="sys-title">{elder ? '簡單問幾個問題' : '能力檢測'}</div>
+            <div className="muted small">{elder ? '照平常的樣子回答就好，沒有對錯。' : '誠實回答，系統會依此計算你的初始屬性。'}</div>
+            {QUESTIONS.map((q) => (
               <div className="field" key={q.attr}>
                 <label>{q.q}</label>
                 <div className="seg">
@@ -116,9 +135,9 @@ export default function Awakening({ uid }: { uid: string }) {
 
         {step === 3 && (
           <div className="sys stack">
-            <div className="sys-title">選擇每日任務</div>
-            <div className="muted small">先挑 3–6 個就好，之後隨時可以新增或修改。</div>
-            {QUEST_TEMPLATES.map((t) => {
+            <div className="sys-title">{elder ? '挑幾個每天的活動' : '選擇每日任務'}</div>
+            <div className="muted small">{elder ? '先挑 2–4 個就好，之後隨時可以改。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
+            {TEMPLATES.map((t) => {
               const on = picked.includes(t.key);
               return (
                 <button
@@ -132,7 +151,7 @@ export default function Awakening({ uid }: { uid: string }) {
                   </div>
                   <div className="small muted">
                     <span style={{ color: ATTR_LABEL[t.attr].color }}>{ATTR_LABEL[t.attr].full}</span>
-                    ・{t.freqPerWeek === 7 ? '每天' : `${t.freqPerWeek}x/週`}・{DIFFICULTY_LABEL[t.difficulty]}
+                    ・{t.freqPerWeek === 7 ? '每天' : elder ? `一週 ${t.freqPerWeek} 次` : `${t.freqPerWeek}x/週`}{elder ? '' : `・${DIFFICULTY_LABEL[t.difficulty]}`}
                   </div>
                 </button>
               );
@@ -141,7 +160,7 @@ export default function Awakening({ uid }: { uid: string }) {
             <div className="row">
               <button className="btn ghost" onClick={() => setStep(2)}>上一步</button>
               <button className="btn primary grow" disabled={busy || picked.length === 0} onClick={finish}>
-                開始第 1 天（{picked.length} 個任務）
+                {elder ? `開始使用（${picked.length} 個活動）` : `開始第 1 天（${picked.length} 個任務）`}
               </button>
             </div>
           </div>

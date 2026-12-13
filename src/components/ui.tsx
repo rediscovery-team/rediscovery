@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { avatarOf } from '../data';
 import { itemOf } from '../shop';
+import { isElder } from '../elder';
 
 export function Avatar({ id, size = 'lg', frame }: { id: string; size?: 'lg' | 'sm' | 'xs'; frame?: string }) {
   const a = avatarOf(id);
@@ -15,13 +16,13 @@ export function Avatar({ id, size = 'lg', frame }: { id: string; size?: 'lg' | '
 }
 
 export function Modal({
-  children, onClose, sheet = false, title = '系統通知',
+  children, onClose, sheet = false, title,
 }: { children: ReactNode; onClose?: () => void; sheet?: boolean; title?: string }) {
   return (
     <div className={`overlay ${sheet ? 'sheet' : ''}`} onClick={onClose} role="dialog" aria-modal="true">
       <div className="sys modal" onClick={(e) => e.stopPropagation()}>
         <div className="row between">
-          <div className="sys-title">{title}</div>
+          <div className="sys-title">{title ?? (isElder() ? '通知' : '系統通知')}</div>
           {onClose && (
             <button className="icon-btn" style={{ width: 32, height: 32, marginTop: -12 }} onClick={onClose} aria-label="關閉">
               ✕
@@ -45,11 +46,16 @@ export const NAV = [
 
 export type NavKey = (typeof NAV)[number]['key'];
 
+// 長輩模式：不比賽、不購物，分頁名稱改成白話
+const ELDER_NAV: Partial<Record<NavKey, string>> = { quests: '今天', insight: '紀錄', tools: '小幫手', season: '獎章', friends: '親友' };
+
 export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: NavKey) => void }) {
+  const elder = isElder();
+  const items = elder ? NAV.filter((n) => ELDER_NAV[n.key]).map((n) => ({ ...n, label: ELDER_NAV[n.key]! })) : NAV;
   return (
     <nav className="bottom-nav">
       <div className="inner">
-        {NAV.map((n) => (
+        {items.map((n) => (
           <button key={n.key} className={value === n.key ? 'on' : ''} onClick={() => onChange(n.key)}>
             <b>{n.icon}</b>
             {n.label}

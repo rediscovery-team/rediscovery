@@ -11,22 +11,22 @@ const STEPS = [
   { icon: '⚙', title: '設定', body: '右上角 ⚙ 可以換角色形象、主題色，開啟每日提醒推播。iPhone 記得先「加入主畫面」再開提醒。' },
 ];
 
-export default function Tour({ onDone }: { onDone: () => void }) {
+export default function Tour({ onDone, steps = STEPS }: { onDone: () => void; steps?: { icon: string; title: string; body: string }[] }) {
   const [i, setI] = useState(0);
-  const s = STEPS[i];
-  const last = i === STEPS.length - 1;
+  const s = steps[i];
+  const last = i === steps.length - 1;
   return (
-    <Modal onClose={onDone} title={`系統導覽 ${i + 1} / ${STEPS.length}`}>
+    <Modal onClose={onDone} title={`${steps === STEPS ? '系統導覽' : '使用說明'} ${i + 1} / ${steps.length}`}>
       <div className="stack tour" style={{ textAlign: 'center' }}>
         <div className="tour-icon" key={i}>{s.icon}</div>
         <div style={{ fontSize: 22, fontWeight: 800 }}>{s.title}</div>
         <div className="muted" style={{ lineHeight: 1.8, textAlign: 'left' }}>{s.body}</div>
         <div className="tour-dots" aria-hidden="true">
-          {STEPS.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}
+          {steps.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}
         </div>
         <div className="row" style={{ gap: 8 }}>
           {i > 0 ? <button className="btn ghost grow" onClick={() => setI(i - 1)}>上一步</button> : <button className="btn ghost grow" onClick={onDone}>略過</button>}
-          <button className="btn primary grow" onClick={() => (last ? onDone() : setI(i + 1))}>{last ? '開始冒險' : '下一步'}</button>
+          <button className="btn primary grow" onClick={() => (last ? onDone() : setI(i + 1))}>{last ? (steps === STEPS ? '開始冒險' : '開始使用') : '下一步'}</button>
         </div>
       </div>
     </Modal>

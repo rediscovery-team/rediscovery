@@ -1,3 +1,4 @@
+import { isElder } from './elder';
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
@@ -180,7 +181,7 @@ export async function settle(
       tx.update(doc(questsRef(uid), q.id), nextQuestState(q, date, result.ratios[q.id] ?? 0));
     }
     const c = countersOf(profile);
-    const pen = settlePenalty(profile.penalty, date, dayRate(result.ratios), !!profile.penaltyOff);
+    const pen = settlePenalty(profile.penalty, date, dayRate(result.ratios), !!profile.penaltyOff || isElder());
     const xpAfter = Math.max(0, profile.xp + result.xp - pen.xpLoss);
     const crystals = crystalsFromXp(result.xp);
     tx.update(userRef(uid), {

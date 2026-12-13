@@ -17,7 +17,8 @@ import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
 import { backfillCounters, unlockAchievements, type Reward } from '../store';
 import { homeIconOfAvatar } from '../data';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
-import StatusCard from '../components/StatusCard';
+import StatusCard, { ElderStatus } from '../components/StatusCard';
+import { isElder, ELDER_TOUR } from '../elder';
 import Insights from './Insights';
 import Tools from './Tools';
 import QuestCard from '../components/QuestCard';
@@ -95,7 +96,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   useEffect(() => {
     if (takeStylePicked()) {
       const now = currentTheme();
-      if (profile.theme !== now) updateProfile(uid, { theme: now }).catch(() => {});
+      if (profile.theme !== now) updateProfile(uid, { theme: now, ...(now === 'elder' ? { penaltyOff: true, penalty: null } : {}) }).catch(() => {});
       return;
     }
     const t = profile.theme as ThemeId | undefined;
@@ -153,20 +154,25 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   }
 
   async function doSettle(skipRemaining: boolean) {
-    if (skipRemaining && !confirm(`剩下的 ${groups.todo.length} 個任務會標記為跳過，確定要結算嗎？`)) return;
+    if (skipRemaining && !confirm(isElder()
+      ? `剩下的 ${groups.todo.length} 項今天先休息，不會扣分。確定嗎？`
+      : `剩下的 ${groups.todo.length} 個任務會標記為跳過，確定要結算嗎？`)) return;
     setBusy(true);
     await act(async () => setResult(await settle(uid, date, quests, skipRemaining)));
     setBusy(false);
   }
 
   const streak = liveDayStreak(profile, today);
+  const elder = isElder();
+  // 長輩模式沒有商店
+  const view: NavKey = elder && nav === 'shop' ? 'quests' : nav;
 
   return (
     <div className="app">
       <header className="row between">
         <div className="chips">
           <span className={`chip ${streak > 0 ? 'hot' : ''}`} title="連續天數">🔥 <span className="num">{streak}</span></span>
-          <span className="chip" title="累積經驗值">✦ <span className="num">{profile.xp.toLocaleString()}</span> XP</span>
+          <span className="chip" title="累積經驗值">✦ <span className="num">{profile.xp.toLocaleString()}</span> {elder ? '活力值' : 'XP'}</span>
         </div>
         <div className="head-btns">
           <button className="icon-btn" onClick={() => setInbox(true)} aria-label={`訊息中心${unread ? `，${unread} 則未讀` : ''}`}>
@@ -176,15 +182,15 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         </div>
       </header>
 
-      {nav === 'insight' ? (
+      {view === 'insight' ? (
         <Insights uid={uid} profile={profile} quests={quests} />
-      ) : nav === 'tools' ? (
+      ) : view === 'tools' ? (
         <Tools uid={uid} quests={quests} profile={profile} />
-      ) : nav === 'season' ? (
+      ) : view === 'season' ? (
         <Season uid={uid} profile={profile} quests={quests} />
-      ) : nav === 'friends' ? (
+      ) : view === 'friends' ? (
         <Friends uid={uid} profile={profile} />
-      ) : nav === 'shop' ? (
+      ) : view === 'shop' ? (
         <Shop uid={uid} profile={profile} />
       ) : (
         <>
@@ -194,7 +200,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
                 第 <span className="num">{n}</span> 天<small className="num">/ {CHALLENGE_DAYS}</small>
               </div>
               <div className="small muted" style={{ marginTop: 6 }}>
-                {n > CHALLENGE_DAYS ? '66 天挑戰已完成，繼續升級吧！' : isToday ? '今日任務已發布' : date}
+                {elder
+                  ? isToday ? '今天的活動' : date
+                  : n > CHALLENGE_DAYS ? '66 天挑戰已完成，繼續升級吧！' : isToday ? '今日任務已發布' : date}
               </div>
             </div>
             <div className="row">
@@ -203,28 +211,32 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
             </div>
           </div>
 
-          <StatusCard profile={profile} onEditAvatar={() => setSettings(true)} />
+          {elder ? (
+            <ElderStatus profile={profile} done={groups.done.length} total={shown.length} streak={streak} onEditAvatar={() => setSettings(true)} />
+          ) : (
+            <StatusCard profile={profile} onEditAvatar={() => setSettings(true)} />
+          )}
 
           <div className="tabs">
-            <button className={`tab ${tab === 'todo' ? 'on' : ''}`} onClick={() => setTab('todo')}>待辦<em>{groups.todo.length}</em></button>
-            <button className={`tab ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>完成<em>{groups.done.length}</em></button>
-            <button className={`tab ${tab === 'skipped' ? 'on' : ''}`} onClick={() => setTab('skipped')}>已跳過<em>{groups.skipped.length}</em></button>
+            <button className={`tab ${tab === 'todo' ? 'on' : ''}`} onClick={() => setTab('todo')}>{elder ? '還沒做' : '待辦'}<em>{groups.todo.length}</em></button>
+            <button className={`tab ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>{elder ? '做完了' : '完成'}<em>{groups.done.length}</em></button>
+            <button className={`tab ${tab === 'skipped' ? 'on' : ''}`} onClick={() => setTab('skipped')}>{elder ? '休息' : '已跳過'}<em>{groups.skipped.length}</em></button>
             <span className="grow" />
-            <button className="icon-btn" onClick={() => setEditing('new')} aria-label="新增任務">＋</button>
+            <button className="icon-btn" onClick={() => setEditing('new')} aria-label={elder ? '新增活動' : '新增任務'}>＋</button>
           </div>
 
           {day?.settled && (
             <div className="sys small" style={{ marginBottom: 12, padding: 12 }}>
-              這一天已結算：獲得 <b className="num glow-text">+{day.xpGained ?? 0} XP</b>
+              {elder ? '這一天完成了：' : '這一天已結算：'}獲得 <b className="num glow-text">+{day.xpGained ?? 0} {elder ? '活力值' : 'XP'}</b>
               {day.allClear ? '（全數完成）' : ''}
             </div>
           )}
           {day && !day.settled && !editable && (
-            <div className="sys small muted" style={{ marginBottom: 12, padding: 12 }}>這一天沒有結算，只能查看。</div>
+            <div className="sys small muted" style={{ marginBottom: 12, padding: 12 }}>{elder ? '這一天沒有按「今天完成了」，只能查看。' : '這一天沒有結算，只能查看。'}</div>
           )}
           {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
 
-          {isToday && profile.penalty && profile.penalty.date === today && !profile.penaltyOff && (
+          {isToday && !elder && profile.penalty && profile.penalty.date === today && !profile.penaltyOff && (
             <div className="sys penalty">
               <div className="sys-title">{profile.penalty.done ? '懲罰已解除' : '懲罰任務'}</div>
               {profile.penalty.done ? (
@@ -247,8 +259,12 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
           ) : groups[tab].length === 0 ? (
             <div className="empty">
               {tab === 'todo'
-                ? quests.length === 0 ? '還沒有任務，按右上角＋新增第一個任務。' : '待辦全部清空了！'
-                : tab === 'done' ? '還沒有完成的任務。' : '沒有跳過的任務。'}
+                ? quests.length === 0
+                  ? elder ? '還沒有活動，按右邊的＋加一個。' : '還沒有任務，按右上角＋新增第一個任務。'
+                  : elder ? '今天的活動都做完了，真厲害！' : '待辦全部清空了！'
+                : tab === 'done'
+                  ? elder ? '還沒有做完的活動，慢慢來。' : '還沒有完成的任務。'
+                  : elder ? '今天沒有休息的活動。' : '沒有跳過的任務。'}
             </div>
           ) : (
             groups[tab].map((q) => (
@@ -272,15 +288,17 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               <div className="row between">
                 <div className="small">
                   <span className="chip" style={{ padding: '2px 8px', marginRight: 8 }}>第 {n} 天</span>
-                  {groups.todo.length > 0 ? `還有 ${groups.todo.length} 個待辦` : '可以結算了'}
+                  {elder
+                    ? groups.todo.length > 0 ? `還有 ${groups.todo.length} 項` : '都做完了！'
+                    : groups.todo.length > 0 ? `還有 ${groups.todo.length} 個待辦` : '可以結算了'}
                 </div>
                 <button className="btn primary sm" disabled={busy || groups.todo.length > 0} onClick={() => doSettle(false)}>
-                  結算今日
+                  {elder ? '今天完成了' : '結算今日'}
                 </button>
               </div>
               {groups.todo.length > 0 && (
                 <button className="btn ghost sm" style={{ marginTop: 8, color: '#fdba74', borderColor: 'transparent', padding: 0 }} disabled={busy} onClick={() => doSettle(true)}>
-                  跳過剩餘任務並結算 →
+                  {elder ? '今天先到這裡，其他明天再做 →' : '跳過剩餘任務並結算 →'}
                 </button>
               )}
             </div>
@@ -320,7 +338,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
           onClose={() => setResult(null)}
           onShare={() => {
             const lv = levelInfo(result.xpAfter).level;
-            const text = `第 ${n} 天${result.allClear ? '全數完成' : '結算'}！+${result.xp} XP，Lv.${lv}，連續 ${result.dayStreak} 天 🔥`;
+            const text = elder
+              ? `第 ${n} 天${result.allClear ? '活動全部完成' : '完成'}！+${result.xp} 活力值，等級 ${lv}，連續 ${result.dayStreak} 天`
+              : `第 ${n} 天${result.allClear ? '全數完成' : '結算'}！+${result.xp} XP，Lv.${lv}，連續 ${result.dayStreak} 天 🔥`;
             return createPost(uid, profile, text, 'settle');
           }}
         />
@@ -328,21 +348,21 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
       {inbox && <Inbox uid={uid} profile={profile} items={inboxItems} onClose={() => setInbox(false)} />}
 
-      {tour && !result && <Tour onDone={finishTour} />}
+      {tour && !result && <Tour onDone={finishTour} steps={elder ? ELDER_TOUR : undefined} />}
 
       {(feedback || (!tour && !result && !unlocked && !profile.feedbackAt && (profile.counters?.settled ?? 0) >= 3)) && (
         <Feedback uid={uid} onClose={() => setFeedback(false)} />
       )}
 
       {!tour && !result && unlocked && (
-        <Modal onClose={() => setUnlocked(null)} title="成就解鎖">
+        <Modal onClose={() => setUnlocked(null)} title={elder ? '得到新獎章' : '成就解鎖'}>
           <div className="stack achieve-pop">
             {unlocked.list.map((a) => (
               <AchievementCard key={a.id} a={a} unlockedAt={Date.now()} />
             ))}
-            <div className="big-xp glow-text" style={{ textAlign: 'center' }}>+{unlocked.reward.xp} XP</div>
+            <div className="big-xp glow-text" style={{ textAlign: 'center' }}>+{unlocked.reward.xp} {elder ? '活力值' : 'XP'}</div>
             <button className="btn primary block" onClick={() => setUnlocked(null)}>確認</button>
-            <button className="btn ghost block" onClick={() => { setUnlocked(null); setNav('season'); }}>查看成就圖鑑</button>
+            <button className="btn ghost block" onClick={() => { setUnlocked(null); setNav('season'); }}>{elder ? '看我的獎章' : '查看成就圖鑑'}</button>
           </div>
         </Modal>
       )}
@@ -351,7 +371,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         <Modal onClose={() => setSettings(false)} title="設定">
           <div className="stack">
             <div className="small muted">
-              玩家：{profile.name}<br />
+              {elder ? '名字' : '玩家'}：{profile.name}<br />
               挑戰開始：{profile.challengeStart}<br />
               最長連續：{profile.bestDayStreak} 天
             </div>

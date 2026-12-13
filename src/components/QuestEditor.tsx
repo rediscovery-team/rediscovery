@@ -1,3 +1,4 @@
+import { isElder, ELDER_TEMPLATES } from '../elder';
 import { useState } from 'react';
 import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, type Attr, type Difficulty, type Quest } from '../game';
 import { QUEST_TEMPLATES, type QuestTemplate } from '../data';
@@ -38,26 +39,26 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
   }
 
   return (
-    <Modal onClose={onClose} title={quest ? '編輯任務' : '新增任務'}>
+    <Modal onClose={onClose} title={isElder() ? (quest ? '修改活動' : '新增活動') : quest ? '編輯任務' : '新增任務'}>
       <div className="stack">
         {!quest && (
           <div className="field">
-            <label>從模板開始</label>
+            <label>{isElder() ? '從常見活動挑一個' : '從模板開始'}</label>
             <select
               className="input" defaultValue=""
               onChange={(e) => {
-                const t = QUEST_TEMPLATES.find((x) => x.key === e.target.value);
+                const t = (isElder() ? ELDER_TEMPLATES : QUEST_TEMPLATES).find((x) => x.key === e.target.value);
                 if (t) setD({ title: t.title, note: t.note ?? '', attr: t.attr, difficulty: t.difficulty, freqPerWeek: t.freqPerWeek, target: t.target, unit: t.unit });
               }}
             >
               <option value="">— 自訂 —</option>
-              {QUEST_TEMPLATES.map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
+              {(isElder() ? ELDER_TEMPLATES : QUEST_TEMPLATES).map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
             </select>
           </div>
         )}
         <div className="field">
-          <label htmlFor="qt">任務名稱</label>
-          <input id="qt" className="input" maxLength={60} value={d.title} onChange={(e) => set('title', e.target.value)} placeholder="例如：跑步" />
+          <label htmlFor="qt">{isElder() ? '活動名稱' : '任務名稱'}</label>
+          <input id="qt" className="input" maxLength={60} value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={isElder() ? '例如：散步' : '例如：跑步'} />
         </div>
         <div className="field">
           <label htmlFor="qn">備註（選填）</label>
@@ -74,7 +75,7 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
           </div>
         </div>
         <div className="field">
-          <label>難度（影響 XP）</label>
+          <label>{isElder() ? '難度（越難活力值越多）' : '難度（影響 XP）'}</label>
           <div className="seg">
             {(Object.keys(DIFFICULTY_LABEL) as Difficulty[]).map((k) => (
               <button key={k} type="button" className={d.difficulty === k ? 'on' : ''} onClick={() => set('difficulty', k)}>

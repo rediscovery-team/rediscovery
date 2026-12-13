@@ -4,6 +4,10 @@ import App from './App';
 import './styles.css';
 import './elder.css';
 import { startMonitor } from './monitor';
+import { applyElderLabels, isElder } from './elder';
+
+// 長輩模式：開啟時換成長輩版的屬性名稱
+applyElderLabels(isElder());
 
 startMonitor();
 

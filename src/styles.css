@@ -423,3 +423,5 @@ textarea.input { resize: vertical; min-height: 70px; }
 .style-opt.oldschool b { color: #9a3412; }
 .style-opt.oldschool.on { border-color: #c2410c; background: #fff4e8; }
 .style-opt.on::after { content: '✓ 已選'; font-size: 14px; font-weight: 700; margin-top: 2px; }
+.elder-bar { height: 16px; background: #f1e6d6; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.elder-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
