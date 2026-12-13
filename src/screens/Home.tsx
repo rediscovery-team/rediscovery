@@ -15,7 +15,8 @@ import { enablePush, pushState } from '../push';
 import { AchievementCard } from './Achievements';
 import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
 import { backfillCounters, unlockAchievements, type Reward } from '../store';
-import { homeIconOfAvatar } from '../data';
+import { ELDER_AVATARS, homeIconOfAvatar, isElderAvatar } from '../data';
+import { Avatar } from '../components/ui';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard, { ElderStatus } from '../components/StatusCard';
 import { isElder, ELDER_TOUR } from '../elder';
@@ -96,7 +97,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   useEffect(() => {
     if (takeStylePicked()) {
       const now = currentTheme();
-      if (profile.theme !== now) updateProfile(uid, { theme: now, ...(now === 'elder' ? { penaltyOff: true, penalty: null } : {}) }).catch(() => {});
+      if (profile.theme !== now) updateProfile(uid, { theme: now, ...(now === 'elder' ? { penaltyOff: true, penalty: null, ...(isElderAvatar(profile.avatar) ? {} : { avatar: ELDER_AVATARS[0].id }) } : {}) }).catch(() => {});
       return;
     }
     const t = profile.theme as ThemeId | undefined;
@@ -375,11 +376,26 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               挑戰開始：{profile.challengeStart}<br />
               最長連續：{profile.bestDayStreak} 天
             </div>
-            <div style={{ fontWeight: 700, marginTop: 4 }}>角色形象</div>
-            <HomeIconPicker
-              initial={homeIconOfAvatar(profile.avatar) ?? undefined}
-              onPicked={(id) => act(() => updateProfile(uid, id === 'default' ? { homeIcon: id } : { homeIcon: id, avatar: `p-${id}` }))}
-            />
+            {elder ? (
+              <>
+                <div style={{ fontWeight: 700, marginTop: 4 }}>選一個頭像</div>
+                <div className="avatars">
+                  {ELDER_AVATARS.map((a) => (
+                    <button key={a.id} className={`avatar-pick ${profile.avatar === a.id ? 'on' : ''}`} onClick={() => act(() => updateProfile(uid, { avatar: a.id }))} aria-label={a.glyph} aria-pressed={profile.avatar === a.id}>
+                      <Avatar id={a.id} size="sm" />
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontWeight: 700, marginTop: 4 }}>角色形象</div>
+                <HomeIconPicker
+                  initial={homeIconOfAvatar(profile.avatar) ?? undefined}
+                  onPicked={(id) => act(() => updateProfile(uid, id === 'default' ? { homeIcon: id } : { homeIcon: id, avatar: `p-${id}` }))}
+                />
+              </>
+            )}
             <PersonalSettings uid={uid} profile={profile} />
             <ReminderSettings uid={uid} profile={profile} />
             <button className="btn ghost block" onClick={() => { setSettings(false); setFeedback(true); }}>意見回饋</button>

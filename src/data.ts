@@ -7,6 +7,8 @@ export interface AvatarDef {
   from: string;
   to: string;
   img?: string;
+  /** 長輩版（Old school）專用的動物頭像 */
+  elder?: boolean;
 }
 
 export const AVATARS: AvatarDef[] = [
@@ -16,6 +18,13 @@ export const AVATARS: AvatarDef[] = [
   { id: 'p-light', glyph: '光', from: '#facc15', to: '#854d0e', img: '/icons/light-180.png' },
   { id: 'p-holy', glyph: '聖', from: '#fde68a', to: '#78350f', img: '/icons/holy-180.png' },
   { id: 'p-flame', glyph: '焰', from: '#fb923c', to: '#9a3412', img: '/icons/flame-180.png' },
+  // 長輩版：2D 溫馨動物（public/avatars/*.svg）
+  { id: 'e-cat', glyph: '貓', from: '#fde7c8', to: '#fde7c8', img: '/avatars/cat.svg', elder: true },
+  { id: 'e-dog', glyph: '狗', from: '#e6f0d8', to: '#e6f0d8', img: '/avatars/dog.svg', elder: true },
+  { id: 'e-rabbit', glyph: '兔', from: '#fbe1e6', to: '#fbe1e6', img: '/avatars/rabbit.svg', elder: true },
+  { id: 'e-bear', glyph: '熊', from: '#efe3d3', to: '#efe3d3', img: '/avatars/bear.svg', elder: true },
+  { id: 'e-panda', glyph: '貓熊', from: '#dcefe6', to: '#dcefe6', img: '/avatars/panda.svg', elder: true },
+  { id: 'e-chick', glyph: '小雞', from: '#dbe9f7', to: '#dbe9f7', img: '/avatars/chick.svg', elder: true },
   { id: 'blade', glyph: '劍', from: '#0ea5e9', to: '#1e3a8a' },
   { id: 'shield', glyph: '盾', from: '#22d3ee', to: '#0f766e' },
   { id: 'bow', glyph: '弓', from: '#a3e635', to: '#166534' },
@@ -27,7 +36,10 @@ export const AVATARS: AvatarDef[] = [
 ];
 
 /** 選得到的頭像（角色插圖）；舊的文字徽章只保留給已經選過的玩家顯示 */
-export const PICKABLE_AVATARS = AVATARS.filter((a) => a.img);
+export const PICKABLE_AVATARS = AVATARS.filter((a) => a.img && !a.elder);
+/** 長輩版選得到的動物頭像 */
+export const ELDER_AVATARS = AVATARS.filter((a) => a.elder);
+export const isElderAvatar = (id: string) => id.startsWith('e-');
 
 /** 頭像對應的主畫面圖示 id，例如 p-jade → jade */
 export function homeIconOfAvatar(avatarId: string): string | null {
