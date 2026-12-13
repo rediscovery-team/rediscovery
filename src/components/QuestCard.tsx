@@ -2,6 +2,7 @@ import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, weekKey, type DayEntry, 
 import { fmt } from '../data';
 import { useRef, useState, type TouchEvent } from 'react';
 import QuestArt from './QuestArt';
+import { isElder } from '../elder';
 
 const OPEN = -150; // 左滑後停住的位置（露出「部分完成／跳過」）
 const DONE = 90; // 右滑超過這個距離就完成
@@ -24,6 +25,8 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
   const attr = ATTR_LABEL[quest.attr];
   const weekCount = quest.weekKey === weekKey(date) ? quest.weekCount : 0;
   const progress = entry?.progress ?? 0;
+  const elder = isElder();
+  const L = { partial: elder ? '做了一點' : '部分完成', skip: elder ? '今天休息' : '跳過', undo: elder ? '還沒做' : '復原', edit: elder ? '修改' : '編輯' };
 
   // 滑動：左滑露出「部分完成／跳過」，右滑直接完成
   const [dx, setDxState] = useState(0);
@@ -72,8 +75,8 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
         <div className="swipe-under" aria-hidden={dx === 0}>
           <span className="swipe-done" style={{ opacity: dx > 0 ? Math.min(1, dx / DONE) : 0 }}>✓ 完成</span>
           <span className="grow" />
-          {!quest.target && <button className="swipe-btn partial" tabIndex={dx < 0 ? 0 : -1} onClick={close(onPartial)}>部分完成</button>}
-          <button className="swipe-btn skip" tabIndex={dx < 0 ? 0 : -1} onClick={close(onSkip)}>跳過</button>
+          {!quest.target && <button className="swipe-btn partial" tabIndex={dx < 0 ? 0 : -1} onClick={close(onPartial)}>{L.partial}</button>}
+          <button className="swipe-btn skip" tabIndex={dx < 0 ? 0 : -1} onClick={close(onSkip)}>{L.skip}</button>
         </div>
       )}
     <article
@@ -96,11 +99,11 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
           {quest.note ? <div className="small muted" style={{ marginTop: 2 }}>{quest.note}</div> : null}
           <div className="quest-meta">
             <span style={{ color: attr.color }}>{attr.full}</span>
-            <span>⟳ {quest.freqPerWeek === 7 ? '每天' : `${quest.freqPerWeek}x/週`}・本週 {weekCount}/{quest.freqPerWeek}</span>
-            <span>{DIFFICULTY_LABEL[quest.difficulty]}</span>
+            <span>⟳ {quest.freqPerWeek === 7 ? '每天' : elder ? `一週 ${quest.freqPerWeek} 次` : `${quest.freqPerWeek}x/週`}・本週 {weekCount}/{quest.freqPerWeek}</span>
+            {!elder && <span>{DIFFICULTY_LABEL[quest.difficulty]}</span>}
             {quest.streak > 0 && <span style={{ color: '#fdba74' }}>🔥 {quest.streak}</span>}
             {quest.target ? <span className="num">{fmt(progress)} / {fmt(quest.target)} {quest.unit}</span> : null}
-            {status === 'partial' && !quest.target && <span>部分完成</span>}
+            {status === 'partial' && !quest.target && <span>{L.partial}</span>}
           </div>
         </div>
         <button
@@ -119,14 +122,14 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
         <div className="quest-actions">
           {status === 'pending' ? (
             <>
-              {!quest.target && <button className="btn ghost sm" onClick={onPartial}>部分完成</button>}
-              <button className="btn ghost sm" onClick={onSkip}>跳過</button>
+              {!quest.target && <button className="btn ghost sm" onClick={onPartial}>{L.partial}</button>}
+              <button className="btn ghost sm" onClick={onSkip}>{L.skip}</button>
             </>
           ) : (
-            <button className="btn ghost sm" onClick={onUndo}>復原</button>
+            <button className="btn ghost sm" onClick={onUndo}>{L.undo}</button>
           )}
           <span className="grow" />
-          <button className="btn ghost sm" onClick={onEdit} aria-label={`編輯 ${quest.title}`}>編輯</button>
+          <button className="btn ghost sm" onClick={onEdit} aria-label={`${L.edit} ${quest.title}`}>{L.edit}</button>
         </div>
       )}
     </article>

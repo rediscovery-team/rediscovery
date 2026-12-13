@@ -1,3 +1,4 @@
+import { isElder } from '../elder';
 import { useEffect, useMemo, useState } from 'react';
 import { todayKey, type Profile } from '../game';
 import { DIVISIONS } from '../season';
@@ -151,7 +152,7 @@ function FriendList({ uid, profile }: { uid: string; profile: Profile }) {
               <span className="pill" style={{ color: DIVISIONS[open.division ?? 0].color }}>{DIVISIONS[open.division ?? 0].name}組</span>
             </div>
             <div className="tiles" style={{ width: '100%' }}>
-              <div className="tile"><div className="k">總 XP</div><div className="v num" style={{ fontSize: 18 }}>{open.xp.toLocaleString()}</div></div>
+              <div className="tile"><div className="k">{isElder() ? "總活力值" : "總 XP"}</div><div className="v num" style={{ fontSize: 18 }}>{open.xp.toLocaleString()}</div></div>
               <div className="tile"><div className="k">連續天數</div><div className="v num" style={{ fontSize: 18 }}>{open.dayStreak}</div></div>
               <div className="tile"><div className="k">雙人連續</div><div className="v num" style={{ fontSize: 18 }}>{pairStreak(profile.activeDates, open.activeDates ?? [], today)}</div></div>
             </div>

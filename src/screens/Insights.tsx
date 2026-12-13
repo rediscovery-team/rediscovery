@@ -1,3 +1,4 @@
+import { isElder, ELDER_TEMPLATES } from '../elder';
 import { useMemo, useState } from 'react';
 import { ATTRS, ATTR_LABEL, CHALLENGE_DAYS, todayKey, type Profile, type Quest } from '../game';
 import { CHAPTERS, bars, challengeProgress, habitFirstVsNow, habitRates, jobOf, planSuggestions, rangeDates, summary, type Range, type Suggestion } from '../insights';
@@ -27,7 +28,7 @@ export default function Insights({ uid, profile, quests }: { uid: string; profil
   const job = jobOf(profile.stats);
   const compares = quests.map((q) => habitFirstVsNow(q, days, today)).filter((c) => c !== null);
   const tips = planSuggestions(habits, today).filter((t) => !dismissed.includes(t.text || `add-${t.attr}`));
-  const templateFor = (t: Suggestion) => QUEST_TEMPLATES.find((x) => x.attr === t.attr && !quests.some((q) => q.title === x.title));
+  const templateFor = (t: Suggestion) => (isElder() ? ELDER_TEMPLATES : QUEST_TEMPLATES).find((x) => x.attr === t.attr && !quests.some((q) => q.title === x.title));
 
   async function apply(t: Suggestion) {
     if (t.kind === 'add') {
@@ -122,8 +123,8 @@ export default function Insights({ uid, profile, quests }: { uid: string; profil
         )}
       </section>
 
-      {/* 職業 */}
-      <section className="sys">
+      {/* 職業（長輩模式不顯示） */}
+      {!isElder() && <section className="sys">
         <div className="sys-title">職業判定</div>
         <div className="row between" style={{ alignItems: 'flex-end' }}>
           <div style={{ fontSize: 30, fontWeight: 900 }} className="glow-text">{job.name}</div>
@@ -133,7 +134,7 @@ export default function Insights({ uid, profile, quests }: { uid: string; profil
         </div>
         <div className="muted" style={{ marginTop: 6 }}>{job.desc}</div>
         <div className="small muted" style={{ marginTop: 6 }}>依五大屬性的分布判定，屬性改變職業也會跟著變。</div>
-      </section>
+      </section>}
 
       {/* 計畫建議 */}
       <section className="sys">

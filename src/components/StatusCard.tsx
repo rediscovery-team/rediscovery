@@ -1,6 +1,7 @@
 import { ATTRS, ATTR_LABEL, levelInfo, rankOf, type Profile } from '../game';
 import { jobOf } from '../insights';
 import { Avatar } from './ui';
+import { greeting } from '../elder';
 
 export default function StatusCard({ profile, onEditAvatar }: { profile: Profile; onEditAvatar?: () => void }) {
   const { level, into, needed } = levelInfo(profile.xp);
@@ -41,6 +42,35 @@ export default function StatusCard({ profile, onEditAvatar }: { profile: Profile
         </button>
         <div className="rank">{rankOf(level)} 級</div>
         <div className="small muted" style={{ textAlign: 'center', marginTop: 4 }}>{jobOf(profile.stats).name}</div>
+      </div>
+    </section>
+  );
+}
+
+/** 長輩模式的首頁卡：問好、今天做了幾項、活力值與等級（不顯示段位、職業） */
+export function ElderStatus({ profile, done, total, streak, onEditAvatar }: { profile: Profile; done: number; total: number; streak: number; onEditAvatar?: () => void }) {
+  const { level, into, needed } = levelInfo(profile.xp);
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <section className="sys stack elder-status" aria-label="今天的狀態">
+      <div className="row between" style={{ alignItems: 'center' }}>
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1.3 }}>{greeting()}，{profile.name}</div>
+          <div className="muted">已經連續 <b style={{ color: 'var(--text)' }}>{streak}</b> 天</div>
+        </div>
+        <button className="avatar-btn" onClick={onEditAvatar} aria-label="更換頭像">
+          <Avatar id={profile.avatar} frame={profile.frame} size="sm" />
+        </button>
+      </div>
+      <div>
+        <div className="row between" style={{ alignItems: 'baseline' }}>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>今天完成 <span style={{ fontSize: 34, color: 'var(--accent)' }}>{done}</span> / {total} 項</div>
+        </div>
+        <div className="elder-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
+      </div>
+      <div className="row between muted" style={{ fontSize: 17 }}>
+        <span>等級 <b style={{ color: 'var(--text)', fontSize: 22 }}>{level}</b></span>
+        <span>再 {needed - into} 活力值升級</span>
       </div>
     </section>
   );

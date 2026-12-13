@@ -1,3 +1,4 @@
+import { isElder } from '../elder';
 import { useState } from 'react';
 import type { Profile, Quest } from '../game';
 import { ACHIEVEMENTS, TIER, factsOf, type Achievement } from '../achievements';
@@ -15,12 +16,12 @@ export default function Achievements({ profile, quests }: { profile: Profile; qu
   return (
     <div className="stack" style={{ marginTop: 8 }}>
       <div className="sys stack">
-        <div className="sys-title">成就圖鑑</div>
+        <div className="sys-title">{isElder() ? '我的獎章' : '成就圖鑑'}</div>
         <div style={{ fontSize: 28, fontWeight: 800, whiteSpace: 'nowrap' }}>
           <span className="num">{count}</span>
           <small className="muted num" style={{ fontSize: 16 }}> / {ACHIEVEMENTS.length} 已解鎖</small>
         </div>
-        <div className="small muted">點徽章看條件。解鎖可獲得 XP：銅 20・銀 50・金 100・傳說 200</div>
+        <div className="small muted">點徽章看條件。拿到可以加{isElder() ? '活力值' : ' XP'}：銅 20・銀 50・金 100・傳說 200</div>
         <div className="meter" aria-label={`已解鎖 ${count} / ${ACHIEVEMENTS.length}`}>
           <div style={{ width: `${(count / ACHIEVEMENTS.length) * 100}%` }} />
         </div>
@@ -63,7 +64,7 @@ export function AchievementCard({ a, unlockedAt, progress }: { a: Achievement; u
       <Badge a={a} locked={!unlockedAt} size={110} />
       <div style={{ fontSize: 22, fontWeight: 800 }}>{unlockedAt ? a.title : '未解鎖'}</div>
       <div className="muted">{a.desc}</div>
-      <div className="small" style={{ color: t.color }}>{t.name}級成就・+{t.xp} XP</div>
+      <div className="small" style={{ color: t.color }}>{t.name}級成就・+{t.xp} {isElder() ? '活力值' : 'XP'}</div>
       {unlockedAt ? (
         <div className="small muted">解鎖於 {new Date(unlockedAt).toLocaleDateString('zh-TW')}</div>
       ) : (

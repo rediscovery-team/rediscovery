@@ -1,4 +1,6 @@
 // 主題色：存在 localStorage（開啟時立即套用）與玩家資料（換手機也會同步）
+import { applyElderLabels } from './elder';
+
 export const THEMES = [
   { id: 'system', name: '系統藍', color: '#38bdf8' },
   { id: 'shadow', name: '暗影紫', color: '#a855f7' },
@@ -20,6 +22,7 @@ export function currentTheme(): ThemeId {
 export function applyTheme(id: ThemeId) {
   if (id === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = id;
+  applyElderLabels(id === 'elder');
   // 手機上方狀態列的顏色跟著深／淺色走
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', id === 'elder' ? '#fbf7f0' : '#03060d');
   try {

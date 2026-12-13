@@ -94,12 +94,16 @@ export default function Login() {
         </div>
 
         <div className="sys stack">
-          <div className="sys-title">系統通知</div>
-          <div style={{ lineHeight: 1.7 }}>
-            你已獲得成為<b className="glow-text">「玩家」</b>的資格。
-            <br />
-            登入以接受每日任務。
-          </div>
+          <div className="sys-title">{style === 'oldschool' ? '歡迎' : '系統通知'}</div>
+          {style === 'oldschool' ? (
+            <div style={{ lineHeight: 1.7 }}>每天幾個簡單的小活動，身體好、心情好。<br />登入就可以開始。</div>
+          ) : (
+            <div style={{ lineHeight: 1.7 }}>
+              你已獲得成為<b className="glow-text">「玩家」</b>的資格。
+              <br />
+              登入以接受每日任務。
+            </div>
+          )}
 
           {IN_APP && (
             <div className="error" style={{ lineHeight: 1.6 }}>
@@ -129,7 +133,7 @@ export default function Login() {
             {error && <div className="error">{error}</div>}
             {info && <div className="small" style={{ color: 'var(--ok)' }}>{info}</div>}
             <button className="btn block" disabled={busy} type="submit">
-              {mode === 'in' ? '登入' : '註冊並覺醒'}
+              {mode === 'in' ? '登入' : style === 'oldschool' ? '註冊' : '註冊並覺醒'}
             </button>
           </form>
 
