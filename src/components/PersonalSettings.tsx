@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Profile } from '../game';
 import { updateProfile } from '../store';
+import { ELDER_AVATARS, isElderAvatar } from '../data';
 import { THEMES, applyTheme, currentTheme, type ThemeId } from '../theme';
 
 export default function PersonalSettings({ uid, profile }: { uid: string; profile: Profile }) {
@@ -13,7 +14,7 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
     setTheme(id);
     applyTheme(id);
     // 長輩模式不懲罰：一起把懲罰任務關掉
-    updateProfile(uid, id === 'elder' ? { theme: id, penaltyOff: true, penalty: null } : { theme: id }).catch(() => {});
+    updateProfile(uid, id === 'elder' ? { theme: id, penaltyOff: true, penalty: null, ...(isElderAvatar(profile.avatar) ? {} : { avatar: ELDER_AVATARS[0].id }) } : { theme: id }).catch(() => {});
   }
 
   async function saveName() {
@@ -41,7 +42,7 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
         </span>
         <input type="checkbox" checked={theme === 'elder'} onChange={(e) => pickTheme(e.target.checked ? 'elder' : 'system')} style={{ width: 28, height: 28, accentColor: 'var(--accent)' }} />
       </label>
-      <div className="field">
+      {theme !== 'elder' && <div className="field">
         <label>主題色</label>
         <div className="theme-row" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))' }}>
           {THEMES.filter((t) => t.id !== 'elder' && (!t.item || (profile.owned ?? []).includes(t.item))).map((t) => (
@@ -57,7 +58,7 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       {theme !== 'elder' && <label className="row between" style={{ cursor: 'pointer' }}>
         <span>
           <b>懲罰任務</b>

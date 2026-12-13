@@ -142,3 +142,9 @@
 [data-theme='elder'] .typing { border-right: 0; white-space: normal; }
 [data-theme='elder'] .settle-bar { padding: 10px 14px; }
 [data-theme='elder'] .settle-bar .btn.ghost { color: var(--accent-2) !important; min-height: 40px; background: transparent; text-decoration: underline; }
+
+/* 動物頭像用圓形，不用六角形 */
+[data-theme='elder'] .avatar, [data-theme='elder'] .avatar-img, [data-theme='elder'] .avatar-frame { clip-path: circle(50%); }
+[data-theme='elder'] .avatar-img { width: 100%; height: 100%; }
+[data-theme='elder'] .avatar-pick { border-radius: 50%; padding: 4px; }
+[data-theme='elder'] .avatar-pick.on { border-color: var(--accent); border-width: 3px; }

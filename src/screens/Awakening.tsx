@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
-import { PICKABLE_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, homeIconOfAvatar } from '../data';
+import { PICKABLE_AVATARS, ELDER_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, homeIconOfAvatar } from '../data';
 import { applyHomeIcon, type HomeIconId } from '../homeIcon';
 import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, initialStats, type Attr } from '../game';
 import { completeAwakening } from '../store';
@@ -16,7 +16,7 @@ export default function Awakening({ uid }: { uid: string }) {
   const TEMPLATES = elder ? ELDER_TEMPLATES : QUEST_TEMPLATES;
   const [step, setStep] = useState(0);
   const [name, setName] = useState(auth.currentUser?.displayName?.slice(0, 20) ?? '');
-  const [avatar, setAvatar] = useState<string>(PICKABLE_AVATARS[0].id);
+  const [avatar, setAvatar] = useState<string>(() => (isElder() ? ELDER_AVATARS : PICKABLE_AVATARS)[0].id);
   const [answers, setAnswers] = useState<Partial<Record<Attr, number>>>({});
   const [picked, setPicked] = useState<string[]>(() => (isElder() ? ['e-walk', 'e-water', 'e-medicine'] : ['wake', 'water', 'read']));
   const [busy, setBusy] = useState(false);
@@ -91,7 +91,7 @@ export default function Awakening({ uid }: { uid: string }) {
             <div className="field">
               <label>{elder ? '選一個頭像' : '選擇你的角色（每個角色獲得的 XP 都一樣，也會是主畫面圖示）'}</label>
               <div className="avatars">
-                {PICKABLE_AVATARS.map((a) => (
+                {(elder ? ELDER_AVATARS : PICKABLE_AVATARS).map((a) => (
                   <button key={a.id} className={`avatar-pick ${avatar === a.id ? 'on' : ''}`} onClick={() => setAvatar(a.id)} aria-label={a.glyph}>
                     <Avatar id={a.id} size="sm" />
                   </button>
