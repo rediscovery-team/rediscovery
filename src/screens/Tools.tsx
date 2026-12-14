@@ -38,8 +38,8 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
   const tools = elder
     ? TOOLS.filter((t) => t.key === 'workout' || t.key === 'library').map((t) =>
         t.key === 'workout'
-          ? { ...t, name: '運動', desc: '不用器材・示範影片・健康操' }
-          : { ...t, name: '健康資訊', desc: '營養・心理・運動・長照' })
+          ? { ...t, icon: '🏃', name: '運動', desc: '不用器材・示範影片・健康操' }
+          : { ...t, icon: '📖', name: '健康資訊', desc: '營養・心理・運動・長照' })
     : TOOLS;
 
   if (open === 'workout' && elder) return <ElderExercise uid={uid} quests={quests} onBack={back} />;

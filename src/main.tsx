@@ -19,6 +19,16 @@ applyElderLabels(isElder());
 
 startMonitor();
 
+// iOS 26 桌面 App：系統有時讓網頁沒有延伸到螢幕最底（下面多一塊空白），偵測到就把底部選單的留白拿掉
+function checkShortViewport() {
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const portrait = window.innerHeight > window.innerWidth;
+  const short = standalone && portrait && screen.height - window.innerHeight > 40;
+  document.documentElement.classList.toggle('short-vp', short);
+}
+checkShortViewport();
+window.addEventListener('resize', checkShortViewport);
+
 // Service Worker：推播＋離線快取（每次打開都會檢查有沒有新版）
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
   navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' }).then((r) => r.update()).catch(() => {});

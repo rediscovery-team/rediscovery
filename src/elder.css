@@ -95,7 +95,10 @@
 /* 底部：結算列與導覽加大，文字看得清楚 */
 [data-theme='elder'] .settle-bar { bottom: calc(86px + env(safe-area-inset-bottom)); background: #ffffff; border: 2px solid var(--line); box-shadow: 0 4px 16px rgba(31, 26, 23, 0.12); }
 [data-theme='elder'] .app { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
-[data-theme='elder'] .bottom-nav { height: calc(78px + env(safe-area-inset-bottom)); background: #ffffff; border-top: 2px solid var(--line-soft); }
+[data-theme='elder'] .bottom-nav { height: calc(78px + env(safe-area-inset-bottom)); background: #fbf7f0; border-top: 2px solid var(--line-soft); }
+/* iOS 26 桌面 App 的系統問題：畫面沒有延伸到最底，下方會多一塊；這時不要再多留底部空白，讓選單盡量貼底 */
+html.short-vp[data-theme='elder'] .bottom-nav { height: 78px; padding-bottom: 0; }
+html.short-vp .bottom-nav { height: 62px; padding-bottom: 0; }
 [data-theme='elder'] .bottom-nav button { font-size: 15px; font-weight: 500; color: #3d3530; }
 [data-theme='elder'] .bottom-nav button b { font-size: 24px; }
 [data-theme='elder'] .bottom-nav button.on { color: var(--accent-2); font-weight: 700; background: #fde7d3; }

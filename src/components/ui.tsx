@@ -48,10 +48,12 @@ export type NavKey = (typeof NAV)[number]['key'];
 
 // 長輩模式：分頁名稱改成白話；「我的」= 原本的賽季頁（獎章、排行榜、成就）；不購物
 const ELDER_NAV: Partial<Record<NavKey, string>> = { quests: '今天', insight: '紀錄', tools: '教練', season: '我的' };
+// 長輩版用一看就懂的圖示（不用劍、盾牌）
+const ELDER_ICON: Partial<Record<NavKey, string>> = { quests: '☀️', insight: '📅', tools: '🏃', season: '🙂' };
 
 export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: NavKey) => void }) {
   const elder = isElder();
-  const items = elder ? NAV.filter((n) => ELDER_NAV[n.key]).map((n) => ({ ...n, label: ELDER_NAV[n.key]! })) : NAV;
+  const items = elder ? NAV.filter((n) => ELDER_NAV[n.key]).map((n) => ({ ...n, label: ELDER_NAV[n.key]!, icon: ELDER_ICON[n.key] ?? n.icon })) : NAV;
   return (
     <nav className="bottom-nav">
       <div className="inner">
