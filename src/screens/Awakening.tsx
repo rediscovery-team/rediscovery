@@ -57,7 +57,7 @@ export default function Awakening({ uid }: { uid: string }) {
                 <div className="sys-title">歡迎</div>
                 <div style={{ fontSize: 24, fontWeight: 900 }}>每天動一動，身體好、心情好</div>
                 <div style={{ lineHeight: 1.8 }}>
-                  每天挑幾個簡單的小活動，像散步、喝水、打電話給家人。做完按一下，就會累積活力值。
+                  每天挑幾個簡單的小活動，像運動、喝水、曬太陽。做完按一下，就會累積活力值。
                   <br />
                   沒做完也不會扣分，慢慢來就好。
                 </div>

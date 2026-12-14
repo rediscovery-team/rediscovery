@@ -34,24 +34,16 @@ export function applyElderLabels(on: boolean) {
 
 /** 長輩的活動清單（取代年輕人版的跑步、伏地挺身、深度工作） */
 export const ELDER_TEMPLATES: QuestTemplate[] = [
-  // 主要 7 項（KJ 2026-12-13 定案）
-  { key: 'e-walk', title: '散步', attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: 30, unit: '分鐘', note: '早上或傍晚，走慢一點沒關係' },
-  { key: 'e-strength', title: '肌力平衡運動', attr: 'str', difficulty: 'medium', freqPerWeek: 3, target: null, unit: '', note: '坐站 10 下×2 組・單腳站左右各 30 秒（扶椅背）・動作放慢，頭暈胸悶就先停' },
+  // KJ 2026-12-15 定案：5 項
+  { key: 'e-exercise', title: '運動', attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: 10, unit: '分鐘', note: '散步、健康操、坐站、單腳站（扶椅背）都算・動作放慢，頭暈胸悶就先停' },
   { key: 'e-water', title: '喝水', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 8, unit: '杯', note: '一天 6–8 杯' },
   { key: 'e-protein', title: '蛋豆魚肉', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 2, unit: '份', note: '一天 2 份，肌肉才有力' },
-  { key: 'e-medicine', title: '按時吃藥、量血壓', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '' },
   { key: 'e-brain', title: '動腦', attr: 'int', difficulty: 'easy', freqPerWeek: 7, target: 15, unit: '分鐘', note: '看報、下棋、唱歌、麻將都算' },
-  { key: 'e-talk', title: '跟人說說話', attr: 'foc', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打電話給家人，或去社區據點' },
-  // 其他
-  { key: 'e-stretch', title: '椅子伸展操', attr: 'str', difficulty: 'easy', freqPerWeek: 5, target: null, unit: '', note: '坐著做，約 10 分鐘' },
-  { key: 'e-sleep', title: '晚上 11 點前睡覺', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '' },
   { key: 'e-sun', title: '曬太陽', attr: 'con', difficulty: 'easy', freqPerWeek: 5, target: 15, unit: '分鐘' },
-  { key: 'e-breath', title: '深呼吸放鬆', attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: 5, unit: '分鐘' },
-  { key: 'e-eyes', title: '看遠方', attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: 5, unit: '分鐘', note: '護眼：看窗外或遠處的綠色植物' },
 ];
 
-/** 第一次使用時預設勾選：散步、喝水、吃藥量血壓、跟人說說話 */
-export const ELDER_DEFAULT_PICKS = ['e-walk', 'e-water', 'e-medicine', 'e-talk'];
+/** 第一次使用時預設勾選：運動、喝水、蛋豆魚肉、動腦 */
+export const ELDER_DEFAULT_PICKS = ['e-exercise', 'e-water', 'e-protein', 'e-brain'];
 
 /** 第一次使用的問卷（一樣決定初始五力） */
 export const ELDER_QUESTIONS: { attr: Attr; q: string; options: [string, string, string] }[] = [
@@ -65,7 +57,7 @@ export const ELDER_QUESTIONS: { attr: Attr; q: string; options: [string, string,
 /** 長輩新手導覽：3 步就好 */
 export const ELDER_TOUR = [
   { icon: '☀', title: '歡迎使用', body: '每天做幾個簡單的小活動，身體健康、心情也好。這份說明只有 3 頁。' },
-  { icon: '✓', title: '做完就按一下', body: '做完一個活動，按右邊的圓圈就好。喝水、散步這種有數量的，可以按「＋」慢慢加。活動下面的小字是做法建議。' },
+  { icon: '✓', title: '做完就按一下', body: '做完一個活動，按右邊的圓圈就好。喝水、運動這種有數量的，可以按「＋」慢慢加。活動下面的小字是做法建議。' },
   { icon: '★', title: '做完就打勾', body: '做完一項就打勾，馬上拿到活力值；按錯了再按一次就好。沒做完也沒關係，不會扣分，明天再來。' },
 ];
 

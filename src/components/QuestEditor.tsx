@@ -58,7 +58,7 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
         )}
         <div className="field">
           <label htmlFor="qt">{isElder() ? '活動名稱' : '任務名稱'}</label>
-          <input id="qt" className="input" maxLength={60} value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={isElder() ? '例如：散步' : '例如：跑步'} />
+          <input id="qt" className="input" maxLength={60} value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={isElder() ? '例如：運動' : '例如：跑步'} />
         </div>
         <div className="field">
           <label htmlFor="qn">備註（選填）</label>
