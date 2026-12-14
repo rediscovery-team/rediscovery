@@ -17,13 +17,13 @@ export default function SettlePopup({ result, date, onClose, onShare }: { result
   const elder = isElder();
 
   return (
-    <Modal onClose={onClose} title={elder ? '今天完成了' : '系統通知'}>
+    <Modal onClose={onClose} title={elder ? '昨天的紀錄' : '昨日結算'}>
       <div className="stack" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 18, fontWeight: 700 }}>
-          {elder ? (result.allClear ? '今天的活動全部做完了，真棒！' : '辛苦了，今天做得很好！') : result.allClear ? '每日任務全部完成。' : '今日任務已結算。'}
+          {elder ? (result.allClear ? '昨天的活動全部做完了，真棒！' : '辛苦了，昨天做得很好！') : result.allClear ? '昨天的任務全部完成。' : '昨天的任務已結算。'}
         </div>
         <div>
-          <div className="muted small">獲得的{elder ? '活力值' : ' XP'}</div>
+          <div className="muted small">昨天獲得的{elder ? '活力值' : ' XP'}</div>
           <div className="big-xp glow-text">+{result.xp}</div>
           {result.allClear && <div className="small" style={{ color: 'var(--gold)' }}>含全數完成獎勵 +{ALL_CLEAR_BONUS}</div>}
         </div>
@@ -59,13 +59,7 @@ export default function SettlePopup({ result, date, onClose, onShare }: { result
         </div>
 
         {result.crystals > 0 && !elder && <div className="small">魔晶石 <b className="num glow-text">+{result.crystals}</b>（可以到商店兌換）</div>}
-        {result.penaltyLoss > 0 && !elder && <div className="small" style={{ color: 'var(--danger)' }}>懲罰任務沒有完成：−{result.penaltyLoss} XP</div>}
-        {result.nextPenalty && !elder && (
-          <div className="sys penalty small" style={{ padding: 12, textAlign: 'left' }}>
-            今天完成度低於 50%，明天會出現懲罰任務：<b>{result.nextPenalty.task}</b>
-          </div>
-        )}
-        {result.xp === 0 && <div className="muted small">{elder ? '今天休息也沒關係，明天再一起動一動。' : '今天沒有完成任務。明天，系統會再給你一次機會。'}</div>}
+        {result.xp === 0 && <div className="muted small">{elder ? '休息一天也沒關係，今天再一起動一動。' : '昨天沒有完成任務。今天，系統會再給你一次機會。'}</div>}
         <button className="btn primary block" onClick={onClose}>確認</button>
         {onShare && result.xp > 0 && (
           <button

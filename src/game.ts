@@ -56,6 +56,10 @@ export interface DayLog {
   xpGained?: number;
   statGains?: Partial<Stats>;
   allClear?: boolean;
+  /** 長輩版「打勾就算」：這一天已經先加給玩家的活力值、屬性、魔晶石 */
+  xpApplied?: number;
+  statsApplied?: Partial<Stats>;
+  crystalsApplied?: number;
 }
 
 export interface Profile {
@@ -284,6 +288,16 @@ export function liveDayStreak(p: Pick<Profile, 'dayStreak' | 'lastActiveDate'>, 
 export function addStats(base: Stats, gains: Partial<Stats>): Stats {
   const out = { ...base };
   for (const a of ATTRS) out[a] = Math.round((out[a] + (gains[a] ?? 0)) * 10) / 10;
+  return out;
+}
+
+/** 兩次結果的屬性差（after − before），用來「打勾就加、取消就收回」 */
+export function statsDiff(after: Partial<Stats>, before: Partial<Stats>): Partial<Stats> {
+  const out: Partial<Stats> = {};
+  for (const a of ATTRS) {
+    const d = Math.round(((after[a] ?? 0) - (before[a] ?? 0)) * 10) / 10;
+    if (d !== 0) out[a] = d;
+  }
   return out;
 }
 

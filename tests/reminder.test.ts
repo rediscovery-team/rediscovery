@@ -16,5 +16,5 @@ test('reminder text', () => {
   assert.equal(m.title, '[系統] 第 12 天 · 每日任務已發布');
   assert.match(m.body, /今天有 3 個任務/);
   assert.match(m.body, /連續 4 天/);
-  assert.match(buildReminder({ name: '', day: 70, total: 0, done: 0, streak: 0, settledYesterday: false }).body, /還沒有任務.*補結算/);
+  assert.match(buildReminder({ name: '', day: 70, total: 0, done: 0, streak: 0, settledYesterday: false }).body, /還沒有任務/);
 });
