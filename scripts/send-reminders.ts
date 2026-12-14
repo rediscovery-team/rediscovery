@@ -1,6 +1,7 @@
 // 每日提醒推播：由 GitHub Actions 每小時執行一次
 //   node --experimental-strip-types scripts/send-reminders.ts            → 送給「現在該提醒」的玩家
 //   node --experimental-strip-types scripts/send-reminders.ts --test     → 立刻送一則測試通知給所有已開啟的裝置
+//   node --experimental-strip-types scripts/send-reminders.ts --exercise-test → 立刻送一則運動提醒（ONLY_UID 可只送給一位）
 // 需要環境變數 FIREBASE_SERVICE_ACCOUNT（服務帳戶 JSON）
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
@@ -10,6 +11,8 @@ import { buildExerciseReminder, buildReminder, DEFAULT_HOUR, DEFAULT_TZ, EXERCIS
 
 const APP_URL = 'https://rediscovery.web.app/';
 const TEST = process.argv.includes('--test');
+/** 立刻送一則運動提醒（測試用，可搭配 ONLY_UID） */
+const EXERCISE_TEST = process.argv.includes('--exercise-test');
 const ONLY_UID = process.env.ONLY_UID?.trim() || '';
 /** 排程延遲時，最多補送幾小時前的提醒 */
 const CATCH_UP_HOURS = 2;
@@ -36,7 +39,7 @@ async function main() {
     const userRef = db.doc(`users/${uid}`);
     const profile = (await userRef.get()).data() as Profile | undefined;
     if (!profile || !profile.onboarded) continue;
-    if (!TEST && profile.reminderOn === false) continue;
+    if (!TEST && !EXERCISE_TEST && profile.reminderOn === false) continue;
 
     const tz = profile.reminderTz || DEFAULT_TZ;
     const want = profile.reminderHour ?? DEFAULT_HOUR;
@@ -66,6 +69,12 @@ async function main() {
       });
       return res.successCount;
     };
+
+    if (EXERCISE_TEST) {
+      const m = buildExerciseReminder({ elder, day: dayNumber(profile.challengeStart, today) });
+      if ((await send(m.title, m.body, 'exercise-reminder')) > 0) exercise++;
+      continue;
+    }
 
     // 早上 9 點運動提醒（設定裡可關）
     const exLate = slot.hour - EXERCISE_HOUR;
