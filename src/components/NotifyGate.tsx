@@ -18,6 +18,17 @@ export function needsNotifyGate(profile: Profile, state: PushState | null): bool
 }
 
 const isLine = /Line\//i.test(navigator.userAgent);
+/** iPhone 上的 Chrome、Firefox、Edge、Google App 等：要改用 Safari 才能放到桌面 */
+const IOS_OTHER = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|Brave/i.test(navigator.userAgent);
+const IOS_BROWSER_NAME = /CriOS/i.test(navigator.userAgent) ? 'Chrome'
+  : /FxiOS/i.test(navigator.userAgent) ? 'Firefox'
+  : /EdgiOS/i.test(navigator.userAgent) ? 'Edge'
+  : /GSA\//i.test(navigator.userAgent) ? 'Google App' : '其他瀏覽器';
+
+/** iPhone：直接用 Safari 打開這個網址（iOS 17 以上大多可用） */
+function safariUrl() {
+  return `x-safari-${window.location.origin}${window.location.pathname}`;
+}
 
 /** 安卓：直接用 Chrome 打開這個網址 */
 function chromeIntentUrl() {
@@ -107,11 +118,24 @@ export default function NotifyGate({ uid, profile, state, onState }: {
         <button className="btn block gate-btn" onClick={copyLink}>{copied ? '已複製網址，貼到 Safari 打開' : '找不到的話：複製網址'}</button>
       </>
     );
+  } else if (state === 'ios-browser' && IOS_OTHER) {
+    title = '請改用 Safari 打開';
+    body = (
+      <>
+        <p className="gate-lead">你現在用的是 {IOS_BROWSER_NAME}。iPhone 一定要用 <b>Safari</b>（藍色指南針圖示 🧭）才能把 App 放到桌面、收到提醒。</p>
+        <a className="btn primary block gate-btn" href={safariUrl()}>用 Safari 打開</a>
+        <p className="small muted">按了沒反應的話：</p>
+        <Step n={1}>按下面的按鈕複製網址</Step>
+        <Step n={2}>回到手機桌面，打開 <b>Safari</b> 🧭</Step>
+        <Step n={3}>點上面的網址列，按住 →「貼上並前往」</Step>
+        <button className="btn block gate-btn" onClick={copyLink}>{copied ? '已複製網址 ✓' : '複製網址'}</button>
+      </>
+    );
   } else if (state === 'ios-browser') {
     title = '把 App 放到手機桌面';
     body = (
       <>
-        <p className="gate-lead">iPhone 要先把 Rediscovery 放到桌面，才收得到提醒。</p>
+        <p className="gate-lead">iPhone 要先用 <b>Safari</b> 把 Rediscovery 放到桌面，才收得到提醒。</p>
         <Step n={1}>按畫面最下面中間的「分享」按鈕 <b className="gate-icon">⬆︎</b>（方框加向上箭頭）</Step>
         <Step n={2}>往下滑，按「<b>加入主畫面</b>」</Step>
         <Step n={3}>右上角按「<b>新增</b>」</Step>
