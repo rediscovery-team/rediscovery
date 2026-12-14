@@ -48,7 +48,7 @@ export default function Feedback({ uid, onClose }: { uid: string; onClose: () =>
         </div>
       ) : (
         <div className="stack" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>你喜歡使用 Rediscovery 嗎？</div>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>你喜歡使用健運動嗎？</div>
           <div className="stars" role="radiogroup" aria-label="評分">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} role="radio" aria-checked={rating === n} aria-label={`${n} 顆星`} className={n <= rating ? 'on' : ''} onClick={() => setRating(n)}>

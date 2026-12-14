@@ -80,9 +80,9 @@ export default function Login() {
       <div className="stack" style={{ width: 'min(400px, 100%)' }}>
         <div style={{ textAlign: 'center', marginBottom: 8 }}>
           <div className="num glow-text" style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.18em' }}>
-            REDISCOVERY
+            健運動
           </div>
-          <div className="muted" style={{ marginTop: 6 }}>把人生變成一場升級遊戲</div>
+          <div className="muted" style={{ marginTop: 6 }}>{style === 'oldschool' ? '每天動一動，身體好、心情好' : '把人生變成一場升級遊戲'}</div>
         </div>
 
         <div className="sys stack">
@@ -154,7 +154,7 @@ export default function Login() {
             )}
           </div>
           <div className="row small" style={{ justifyContent: 'center', gap: 16 }}>
-            <a href="/about.html">認識 Rediscovery</a>
+            <a href="/about.html">認識 健運動</a>
             <a href="/guide.html">安裝教學</a>
           </div>
         </div>

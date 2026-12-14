@@ -85,7 +85,7 @@ async function main() {
   await db.doc(`metrics/${today}`).set(summary);
 
   const md = [
-    `## Rediscovery 數據報告 ${today}`,
+    `## 健運動 數據報告 ${today}`,
     '',
     '| 指標 | 數值 |',
     '| --- | --- |',
