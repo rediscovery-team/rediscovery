@@ -63,7 +63,7 @@ VITE_EMULATOR=1 npm run dev
   - 長輩版第一次使用問卷、3 步使用說明、首頁問候卡（今天完成幾項、等級、連續天數）
   - 不懲罰：不出懲罰任務、不扣活力值；不比賽：底部只留 今天／紀錄／小幫手／獎章／親友，隱藏排行榜、賽季、商店、段位、職業
   - 頭像：6 款原創 2D 溫馨動物（`public/avatars/*.svg`，id `e-cat`…），圓形顯示；切到長輩模式時若還是中二版角色，自動換成貓
-  - 小幫手：鍛煉換成「運動」（`src/tools/ElderExercise.tsx`、`elderMoves.ts`）：12 個不用器材的動作、3 組跟著做、示範影片、長時間健康操；不顯示專注與卡路里
+  - 小幫手：鍛煉換成「運動」（`src/tools/ElderExercise.tsx`、`elderMoves.ts`）：12 個不用器材的動作、3 組跟著做、示範影片、長時間健康操；長輩版小幫手只放「運動」和「健康資訊」
   - 影片管理：管理員在「小幫手 → 運動 → 新增影片」貼 YouTube（不公開）連結，存在 Firestore `videos/`；管理員名單是 `admins/{uid}`，只能在 Firebase Console 新增
   - XP、升級、成就的計算跟中二版完全一樣
 
