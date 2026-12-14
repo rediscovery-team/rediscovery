@@ -11,7 +11,7 @@ import PersonalSettings from '../components/PersonalSettings';
 import Tour from '../components/Tour';
 import Feedback from '../components/Feedback';
 import { THEMES, applyTheme, currentTheme, takeStylePicked, type ThemeId } from '../theme';
-import { enablePush, pushState } from '../push';
+import { enablePush, pushState, type PushState } from '../push';
 import { AchievementCard } from './Achievements';
 import { factsOf, newlyUnlocked, type Achievement } from '../achievements';
 import { backfillCounters, unlockAchievements, type Reward } from '../store';
@@ -26,6 +26,7 @@ import QuestCard from '../components/QuestCard';
 import QuestEditor from '../components/QuestEditor';
 import QuantitySheet from '../components/QuantitySheet';
 import SettlePopup from '../components/SettlePopup';
+import NotifyGate, { needsNotifyGate } from '../components/NotifyGate';
 import { BottomNav, Modal, type NavKey } from '../components/ui';
 import Season from './Season';
 import Friends, { pendingInvite } from './Friends';
@@ -90,6 +91,12 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       if (st === 'on') enablePush(uid).catch(() => {});
     });
   }, [uid, profile.reminderOn]);
+  // 長輩版：還沒開通知就先擋住畫面，一步一步引導（iPhone 加到桌面／安卓用 Chrome）
+  const [notify, setNotify] = useState<PushState | null>(null);
+  useEffect(() => {
+    pushState().then(setNotify);
+  }, []);
+  const gate = isElder() && needsNotifyGate(profile, notify);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -346,7 +353,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
       {inbox && <Inbox uid={uid} profile={profile} items={inboxItems} onClose={() => setInbox(false)} />}
 
-      {tour && !result && <Tour onDone={finishTour} steps={elder ? ELDER_TOUR : undefined} />}
+      {gate && notify && <NotifyGate uid={uid} profile={profile} state={notify} onState={setNotify} />}
+
+      {tour && !gate && !result && <Tour onDone={finishTour} steps={elder ? ELDER_TOUR : undefined} />}
 
       {(feedback || (!tour && !result && !unlocked && !profile.feedbackAt && (profile.counters?.settled ?? 0) >= 3)) && (
         <Feedback uid={uid} onClose={() => setFeedback(false)} />
