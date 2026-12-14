@@ -15,7 +15,8 @@ export const THEMES = [
 export type ThemeId = string;
 
 export function currentTheme(): ThemeId {
-  const t = (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) || 'system';
+  // 第一次打開（還沒存過主題）預設長輩版；中二版要登入後到設定切換
+  const t = (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) || 'elder';
   return THEMES.some((x) => x.id === t) ? (t as ThemeId) : 'system';
 }
 

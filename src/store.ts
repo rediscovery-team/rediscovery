@@ -14,6 +14,7 @@ import type { Stats } from './game';
 import { EMPTY_COUNTERS, TIER, achievementXp, type Achievement, type Counters } from './achievements';
 import { crystalsFromTier, crystalsFromXp, type ShopItem, cannotBuy } from './shop';
 import { closeDay, type CloseOutcome } from './closeDay';
+import { currentTheme } from './theme';
 import { DIVISIONS, rolloverSeason, seasonLabel } from './season';
 
 const countersOf = (p: Profile): Counters => ({ ...EMPTY_COUNTERS, ...(p.counters ?? {}) });
@@ -104,6 +105,9 @@ export async function completeAwakening(
     activeDates: [],
     onboarded: true,
     createdAt: Date.now(),
+    // 新玩家預設長輩版（登入頁不能選），存進雲端，換手機也一樣
+    theme: currentTheme(),
+    ...(currentTheme() === 'elder' ? { penaltyOff: true } : {}),
     ...(input.avatar.startsWith('p-') ? { homeIcon: input.avatar.slice(2) } : {}),
   };
   const batch = writeBatch(db);
