@@ -129,7 +129,7 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
             <button className="btn ghost sm" onClick={onUndo}>{L.undo}</button>
           )}
           <span className="grow" />
-          <button className="btn ghost sm" onClick={onEdit} aria-label={`${L.edit} ${quest.title}`}>{L.edit}</button>
+          {!quest.fixed && <button className="btn ghost sm" onClick={onEdit} aria-label={`${L.edit} ${quest.title}`}>{L.edit}</button>}
         </div>
       )}
     </article>
