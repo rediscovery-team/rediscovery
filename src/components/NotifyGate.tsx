@@ -108,6 +108,7 @@ export default function NotifyGate({ uid, profile, state, onState }: {
   let title = '';
   let body: React.ReactNode = null;
   let skippable = false;
+  let compact = false;
 
   if (done) {
     title = '設定好了！';
@@ -148,32 +149,22 @@ export default function NotifyGate({ uid, profile, state, onState }: {
       </>
     );
   } else if (state === 'ios-browser') {
+    // 說明放在畫面最上面的小卡片：按分享後，下面跳出來的選單才不會蓋住說明
+    compact = true;
     title = '把 App 放到手機桌面';
     body = (
-      <>
-        <p className="gate-lead">iPhone 要先用 <b>Safari</b> 把健運動放到桌面，才收得到提醒。</p>
-        {SAFARI_NEW ? (
-          <>
-            <Step n={1}>按畫面<b>右下角</b>的「<b>⋯</b>」（三個點）</Step>
-            <Step n={2}>按「<b>分享</b>」 <b className="gate-icon">⬆︎</b></Step>
-            <Step n={3}>往下滑，按「<b>加入主畫面</b>」（沒看到的話先按「更多」）</Step>
-            <Step n={4}>右上角按「<b>新增</b>」</Step>
-            <Step n={5}>回到手機桌面，點 <b>健運動</b> 圖示打開，再登入一次</Step>
-          </>
-        ) : (
-          <>
-            <Step n={1}>按畫面最下面中間的「分享」按鈕 <b className="gate-icon">⬆︎</b>（方框加向上箭頭）</Step>
-            <Step n={2}>往下滑，按「<b>加入主畫面</b>」</Step>
-            <Step n={3}>右上角按「<b>新增</b>」</Step>
-            <Step n={4}>回到手機桌面，點 <b>健運動</b> 圖示打開，再登入一次</Step>
-          </>
-        )}
-        <p className="small muted">
-          {SAFARI_NEW
-            ? '找不到「⋯」？先往上滑一下畫面，下面的工具列就會出現。'
-            : '找不到「分享」？先點一下網址列，下面的工具列就會出現。如果右下角是「⋯」，就按「⋯」→「分享」。'}
-        </p>
-      </>
+      <ol className="gate-mini">
+        <li>
+          按「<b>分享</b>」<b className="gate-icon">⬆︎</b>
+          <span className="gate-sub">{SAFARI_NEW ? '在右下角「⋯」裡面；有的 iPhone 在最下面中間' : '在最下面中間；有的 iPhone 要先按右下角「⋯」'}</span>
+        </li>
+        <li>
+          往上滑，按「<b>加入主畫面</b>」
+          <span className="gate-sub">沒看到就按「更多」或「編輯動作」找</span>
+        </li>
+        <li>右上角按「<b>加入</b>」或「<b>新增</b>」</li>
+        <li>回到手機桌面，點 <b>健運動</b> 圖示打開</li>
+      </ol>
     );
   } else if (state === 'denied') {
     title = '通知被關掉了';
@@ -225,6 +216,18 @@ export default function NotifyGate({ uid, profile, state, onState }: {
         </div>
         <button className="btn primary block gate-btn" disabled={busy} onClick={turnOn}>{busy ? '設定中…' : '🔔 打開提醒'}</button>
       </>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className="gate gate-compact" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="gate-float">
+          <div className="gate-float-title">📲 {title}</div>
+          {body}
+        </div>
+        <div className="gate-hint">照上面的步驟做 👆<br />分享按鈕在畫面下面 👇</div>
+      </div>
     );
   }
 
