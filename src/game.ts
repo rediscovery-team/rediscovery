@@ -79,6 +79,8 @@ export interface Profile {
   reminderOn?: boolean; // 每日提醒推播
   reminderHour?: number; // 當地幾點（0–23）
   reminderTz?: string; // 時區，例如 Asia/Taipei
+  exerciseReminderOn?: boolean; // 早上 9 點運動提醒（預設開）
+  lastExerciseReminder?: string; // 最後一次送運動提醒的日期
   lastReminder?: string; // 最後一次送出提醒的日期（排程用，避免重複）
   counters?: { settled: number; allClear: number; workouts: number; focusMin: number; journals: number }; // 成就用累計
   achievements?: Record<string, number>; // 成就 id → 解鎖時間

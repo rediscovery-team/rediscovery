@@ -57,3 +57,29 @@ export function buildReminder(r: ReminderInput): { title: string; body: string }
 }
 
 export const REMINDER_HOURS = Array.from({ length: 18 }, (_, i) => i + 5); // 05:00–22:00
+
+// ---------- 早上 9 點運動提醒 ----------
+
+/** 每天當地 9:00 提醒運動（和「每日提醒」分開，設定裡可以關） */
+export const EXERCISE_HOUR = 9;
+
+const EXERCISE_ELDER = [
+  '早安！今天也出去走走 30 分鐘吧，曬曬太陽很舒服。',
+  '早安！做幾下坐站練習，腿有力氣，走路更穩。',
+  '早安！喝杯水、動動手腳，今天也精神好。',
+  '早安！跟著影片做一段健康操，動一動心情好。',
+  '早安！扶著椅背踮踮腳尖，練平衡、防跌倒。',
+];
+const EXERCISE_TEEN = [
+  '早晨任務：動起來，讓身體醒過來。',
+  '今天的訓練還在等你，10 分鐘也算數。',
+  '力量來自每天的累積，現在就去運動。',
+  '先流汗，再升級。今天記得運動！',
+  '系統提示：運動完成後，屬性值會上升。',
+];
+
+export function buildExerciseReminder(r: { elder: boolean; day: number }): { title: string; body: string } {
+  const list = r.elder ? EXERCISE_ELDER : EXERCISE_TEEN;
+  const body = list[((r.day % list.length) + list.length) % list.length];
+  return { title: r.elder ? '記得運動喔' : '[系統] 記得運動', body };
+}

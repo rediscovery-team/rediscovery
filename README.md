@@ -93,6 +93,7 @@ VITE_EMULATOR=1 npm run dev
 ## 每日提醒推播
 
 - 玩家在「設定 → 每日提醒」選時間並開啟；iPhone 需 iOS 16.4 以上，且要先「加入主畫面」從圖示打開
+- 早上 9 點運動提醒：開啟提醒的玩家每天當地 09:00 另外收到「記得運動」（長輩版／中二版用語不同），設定裡可關；同一個每小時排程送出，`lastExerciseReminder` 避免重複
 - 推播權杖存在 `users/{uid}/pushTokens/{token}`
 - `.github/workflows/reminders.yml` 每小時 :55 執行 `scripts/send-reminders.ts`，送出下一個整點的提醒（內容：第幾天、今天剩幾個任務、連續天數）
 - 立刻測試：GitHub → Actions → Daily reminders → Run workflow（mode 選 test），會送測試通知給所有已開啟的裝置

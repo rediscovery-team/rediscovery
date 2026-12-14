@@ -66,7 +66,7 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
   return (
     <div className="stack">
       <div style={{ fontWeight: 700, marginTop: 4 }}>每日提醒</div>
-      <div className="small muted">每天固定時間在鎖定畫面提醒你今天的任務、連續天數。</div>
+      <div className="small muted">每天固定時間在鎖定畫面提醒你今天的任務、連續天數；早上 9 點另外提醒你運動。</div>
 
       {state && HELP[state] && <div className="error" style={{ lineHeight: 1.6 }}>{HELP[state]}</div>}
 
@@ -103,6 +103,21 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
         ))}
 
       {on && <div className="small muted">已開啟：每天約 {String(hour).padStart(2, '0')}:00 提醒（可能晚幾分鐘）。</div>}
+      {on && (
+        <label className="row between" style={{ cursor: 'pointer' }}>
+          <span>
+            <b>早上 9 點運動提醒</b>
+            <span className="small muted" style={{ display: 'block' }}>每天 09:00 提醒你記得運動</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={profile.exerciseReminderOn !== false}
+            disabled={busy}
+            onChange={(e) => run(() => updateProfile(uid, { exerciseReminderOn: e.target.checked }))}
+            style={{ width: 22, height: 22, accentColor: 'var(--accent)' }}
+          />
+        </label>
+      )}
       {msg && <div className="small">{msg}</div>}
     </div>
   );
