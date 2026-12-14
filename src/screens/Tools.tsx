@@ -26,6 +26,7 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
   const [open, setOpen] = useState<ToolKey | null>(() => {
     // 計時或訓練進行中時，重新整理後直接回到那個工具
     try {
+      if (isElder()) return null;
       if (localStorage.getItem('focusRun')) return 'focus';
       if (localStorage.getItem('workoutSession')) return 'workout';
     } catch { /* ignore */ }
@@ -33,9 +34,12 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
   });
   const back = () => setOpen(null);
   const elder = isElder();
-  // 長輩版：鍛煉換成不用器材的「運動」，不顯示專注鎖定與卡路里
+  // 長輩版：小幫手只放「運動」（不用器材）和「健康資訊」
   const tools = elder
-    ? TOOLS.filter((t) => t.key !== 'focus' && t.key !== 'calories').map((t) => (t.key === 'workout' ? { ...t, name: '運動', desc: '不用器材・示範影片・健康操' } : t))
+    ? TOOLS.filter((t) => t.key === 'workout' || t.key === 'library').map((t) =>
+        t.key === 'workout'
+          ? { ...t, name: '運動', desc: '不用器材・示範影片・健康操' }
+          : { ...t, name: '健康資訊', desc: '營養・心理・運動・長照' })
     : TOOLS;
 
   if (open === 'workout' && elder) return <ElderExercise uid={uid} quests={quests} onBack={back} />;
