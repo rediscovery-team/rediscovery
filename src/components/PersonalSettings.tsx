@@ -35,13 +35,6 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
         </div>
         {saved && <span className="small muted">{saved}</span>}
       </div>
-      <label className="row between elder-toggle" style={{ cursor: 'pointer' }}>
-        <span>
-          <b>長輩模式</b>
-          <span className="small muted" style={{ display: 'block' }}>大字、大按鈕；活動換成適合長輩的內容，不排名、不扣分</span>
-        </span>
-        <input type="checkbox" checked={theme === 'elder'} onChange={(e) => pickTheme(e.target.checked ? 'elder' : 'system')} style={{ width: 28, height: 28, accentColor: 'var(--accent)' }} />
-      </label>
       {theme !== 'elder' && <div className="field">
         <label>主題色</label>
         <div className="theme-row" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))' }}>

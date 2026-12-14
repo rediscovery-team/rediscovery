@@ -37,7 +37,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-  // 登入頁不給選：第一次預設長輩版（Old school），中二版要登入後到「設定 → 長輩模式」關掉
+  // 中二版已拿掉，一律長輩版（Old school）
   const style = currentStyle();
 
   async function run(fn: () => Promise<unknown>) {
