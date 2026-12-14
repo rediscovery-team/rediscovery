@@ -1,0 +1,29 @@
+name: Daily close
+
+# 每天台北時間 00:05 結算前一天的紀錄（經驗值在打勾時就已經加了，這裡不扣分、不重複加）
+on:
+  schedule:
+    - cron: '5 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: close-days
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Close past days
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node --experimental-strip-types --no-warnings scripts/close-days.ts

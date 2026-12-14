@@ -4,7 +4,7 @@ import { auth } from '../firebase';
 import {
   CHALLENGE_DAYS, addDays, dayNumber, liveDayStreak, todayKey, type DayEntry, type Profile, type Quest,
 } from '../game';
-import { addQuest, archiveQuest, setEntry, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
+import { addQuest, archiveQuest, closePastDays, instantMode, setEntry, setEntryInstant, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
 import HomeIconPicker from '../components/HomeIconPicker';
 import ReminderSettings from '../components/ReminderSettings';
 import PersonalSettings from '../components/PersonalSettings';
@@ -31,7 +31,7 @@ import Season from './Season';
 import Friends, { pendingInvite } from './Friends';
 import Shop from './Shop';
 import Inbox, { unreadCount } from '../components/Inbox';
-import { completePenalty, syncSeason, useInbox } from '../store';
+import { syncSeason, useInbox } from '../store';
 import { createPost, ensureFriendCode, syncPublic } from '../socialStore';
 import { itemOf } from '../shop';
 import { levelInfo } from '../game';
@@ -74,6 +74,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [editing, setEditing] = useState<Quest | 'new' | null>(null);
   const [counting, setCounting] = useState<Quest | null>(null);
   const [result, setResult] = useState<SettleOutcome | null>(null);
+  const [resultDate, setResultDate] = useState('');
   const [settings, setSettings] = useState(false);
   const [tour, setTour] = useState(!profile.tourDone);
   const [feedback, setFeedback] = useState(false);
@@ -133,9 +134,44 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   }, [uid, profile, quests]);
   const entries = day?.entries ?? {};
 
+  // 打勾就算；之前沒結算的日子在打開 App 時自動補結算（每天 24:00 為界），並顯示最近一天的結果
+  const instant = instantMode();
+  const closing = useRef(false);
+  useEffect(() => {
+    if (!instant || closing.current || quests.length === 0) return;
+    closing.current = true;
+    closePastDays(uid, quests)
+      .then((r) => {
+        if (r && r.date === addDays(today, -1)) {
+          setResultDate(r.date);
+          setResult(r.outcome);
+        }
+      })
+      .catch(() => {});
+  }, [uid, instant, quests.length]);
+  const [toast, setToast] = useState('');
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
+  function mark(questId: string, entry: DayEntry | null) {
+    if (!instant) return act(() => setEntry(uid, date, questId, entry));
+    return act(async () => {
+      const gained = await setEntryInstant(uid, date, quests, (e) => {
+        if (entry === null) delete e[questId];
+        else e[questId] = entry;
+        return e;
+      });
+      const unit = isElder() ? '活力值' : 'XP';
+      if (gained > 0) setToast(`+${gained} ${unit}`);
+      else if (gained < 0) setToast(`已收回 ${-gained} ${unit}`);
+    });
+  }
+
   const n = dayNumber(profile.challengeStart, date);
   const isToday = date === today;
-  const editable = !!day && !day.settled && (isToday || date === addDays(today, -1)) && date >= profile.challengeStart;
+  const editable = !!day && !day.settled && (isToday || (!instant && date === addDays(today, -1))) && date >= profile.challengeStart;
   // 結算過的日子，只顯示當天有紀錄的任務
   const shown = day?.settled ? quests.filter((q) => entries[q.id]) : quests;
 
@@ -152,15 +188,6 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
     } catch (e) {
       setError(e instanceof Error ? e.message : '操作失敗，請再試一次');
     }
-  }
-
-  async function doSettle(skipRemaining: boolean) {
-    if (skipRemaining && !confirm(isElder()
-      ? `剩下的 ${groups.todo.length} 項今天先休息，不會扣分。確定嗎？`
-      : `剩下的 ${groups.todo.length} 個任務會標記為跳過，確定要結算嗎？`)) return;
-    setBusy(true);
-    await act(async () => setResult(await settle(uid, date, quests, skipRemaining)));
-    setBusy(false);
   }
 
   const streak = liveDayStreak(profile, today);
@@ -232,28 +259,16 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               {day.allClear ? '（全數完成）' : ''}
             </div>
           )}
-          {day && !day.settled && !editable && (
-            <div className="sys small muted" style={{ marginBottom: 12, padding: 12 }}>{elder ? '這一天沒有按「今天完成了」，只能查看。' : '這一天沒有結算，只能查看。'}</div>
-          )}
-          {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
-
-          {isToday && !elder && profile.penalty && profile.penalty.date === today && !profile.penaltyOff && (
-            <div className="sys penalty">
-              <div className="sys-title">{profile.penalty.done ? '懲罰已解除' : '懲罰任務'}</div>
-              {profile.penalty.done ? (
-                <div className="small muted">做得好。今天結算時不會扣 XP。</div>
-              ) : (
-                <>
-                  <div className="small muted">昨天的任務完成度太低，系統發布了懲罰任務。</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, margin: '8px 0' }}>{profile.penalty.task}</div>
-                  <div className="row between">
-                    <span className="small" style={{ color: '#fca5a5' }}>今天結算前沒完成：−30 XP</span>
-                    <button className="btn danger sm" onClick={() => act(() => completePenalty(uid))}>完成</button>
-                  </div>
-                </>
-              )}
+          {editable && day && (day.xpApplied ?? 0) > 0 && (
+            <div className="sys small" style={{ marginBottom: 12, padding: 12 }}>
+              今天已經得到 <b className="num glow-text">+{day.xpApplied} {elder ? '活力值' : 'XP'}</b>
+              {elder ? '，晚上 12 點會自動記錄。' : '，每天 24:00 自動結算。'}
             </div>
           )}
+          {day && !day.settled && !editable && (
+            <div className="sys small muted" style={{ marginBottom: 12, padding: 12 }}>{elder ? '這一天的紀錄只能查看。' : '這一天還沒結算，只能查看。'}</div>
+          )}
+          {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
 
           {!day ? (
             <div className="empty">讀取中…</div>
@@ -275,37 +290,19 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
                 entry={entries[q.id]}
                 date={date}
                 locked={!editable}
-                onCheck={() => (q.target ? setCounting(q) : act(() => setEntry(uid, date, q.id, { status: 'done' })))}
-                onPartial={() => act(() => setEntry(uid, date, q.id, { status: 'partial' }))}
-                onSkip={() => act(() => setEntry(uid, date, q.id, { status: 'skipped' }))}
-                onUndo={() => act(() => setEntry(uid, date, q.id, null))}
+                onCheck={() => (q.target ? setCounting(q) : mark(q.id, { status: 'done' }))}
+                onPartial={() => mark(q.id, { status: 'partial' })}
+                onSkip={() => mark(q.id, { status: 'skipped' })}
+                onUndo={() => mark(q.id, null)}
                 onEdit={() => setEditing(q)}
               />
             ))
           )}
 
-          {editable && quests.length > 0 && (
-            <div className="settle-bar">
-              <div className="row between">
-                <div className="small">
-                  <span className="chip" style={{ padding: '2px 8px', marginRight: 8 }}>第 {n} 天</span>
-                  {elder
-                    ? groups.todo.length > 0 ? `還有 ${groups.todo.length} 項` : '都做完了！'
-                    : groups.todo.length > 0 ? `還有 ${groups.todo.length} 個待辦` : '可以結算了'}
-                </div>
-                <button className="btn primary sm" disabled={busy || groups.todo.length > 0} onClick={() => doSettle(false)}>
-                  {elder ? '今天完成了' : '結算今日'}
-                </button>
-              </div>
-              {groups.todo.length > 0 && (
-                <button className="btn ghost sm" style={{ marginTop: 8, color: '#fdba74', borderColor: 'transparent', padding: 0 }} disabled={busy} onClick={() => doSettle(true)}>
-                  {elder ? '今天先到這裡，其他明天再做 →' : '跳過剩餘任務並結算 →'}
-                </button>
-              )}
-            </div>
-          )}
         </>
       )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
 
       <BottomNav value={nav} onChange={setNav} />
 
@@ -327,7 +324,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
             const q = counting;
             setCounting(null);
             const status = total >= (q.target ?? 1) ? 'done' : finish ? 'partial' : 'pending';
-            act(() => setEntry(uid, date, q.id, { status, progress: total }));
+            mark(q.id, { status, progress: total });
           }}
         />
       )}
@@ -335,13 +332,13 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       {result && (
         <SettlePopup
           result={result}
-          date={date}
-          onClose={() => setResult(null)}
+          date={resultDate || date}
+          onClose={() => { setResult(null); setResultDate(''); }}
           onShare={() => {
             const lv = levelInfo(result.xpAfter).level;
             const text = elder
-              ? `第 ${n} 天${result.allClear ? '活動全部完成' : '完成'}！+${result.xp} 活力值，等級 ${lv}，連續 ${result.dayStreak} 天`
-              : `第 ${n} 天${result.allClear ? '全數完成' : '結算'}！+${result.xp} XP，Lv.${lv}，連續 ${result.dayStreak} 天 🔥`;
+              ? `第 ${dayNumber(profile.challengeStart, resultDate || date)} 天${result.allClear ? '活動全部完成' : '完成'}！+${result.xp} 活力值，等級 ${lv}，連續 ${result.dayStreak} 天`
+              : `第 ${dayNumber(profile.challengeStart, resultDate || date)} 天${result.allClear ? '全數完成' : '結算'}！+${result.xp} XP，Lv.${lv}，連續 ${result.dayStreak} 天 🔥`;
             return createPost(uid, profile, text, 'settle');
           }}
         />

@@ -1,4 +1,3 @@
-import { isElder } from './elder';
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
@@ -7,14 +6,14 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import {
-  addStats, initialStats, nextDayStreak, nextQuestState, settleDay, todayKey,
-  type Attr, type DayEntry, type DayLog, type Profile, type Quest, type SettleResult,
+  addStats, initialStats, statsDiff, settleDay, todayKey,
+  type Attr, type DayEntry, type DayLog, type Profile, type Quest,
 } from './game';
 import type { QuestTemplate } from './data';
 import type { Stats } from './game';
 import { EMPTY_COUNTERS, TIER, achievementXp, type Achievement, type Counters } from './achievements';
-import { dayRate, settlePenalty, type Penalty } from './game';
 import { crystalsFromTier, crystalsFromXp, type ShopItem, cannotBuy } from './shop';
+import { closeDay, type CloseOutcome } from './closeDay';
 import { DIVISIONS, rolloverSeason, seasonLabel } from './season';
 
 const countersOf = (p: Profile): Counters => ({ ...EMPTY_COUNTERS, ...(p.counters ?? {}) });
@@ -138,17 +137,69 @@ export async function setEntry(uid: string, date: string, questId: string, entry
   await setDoc(dayRef(uid, date), { entries: { [questId]: value }, settled: false }, { merge: true });
 }
 
+/** 打勾當下就結算，不用按「結算今日」；每天 24:00 再結算紀錄（連續天數、懲罰任務） */
+export const instantMode = () => true;
+
+/**
+ * 打勾就算：改這一天的紀錄，同時把活力值、屬性、魔晶石的「差額」加給玩家。
+ * 取消完成時差額是負的，等於把剛剛加的收回來。回傳這次活力值的變化。
+ */
+export async function setEntryInstant(
+  uid: string,
+  date: string,
+  quests: Quest[],
+  change: (entries: Record<string, DayEntry>) => Record<string, DayEntry>,
+): Promise<number> {
+  return runTransaction(db, async (tx) => {
+    const pSnap = await tx.get(userRef(uid));
+    const dSnap = await tx.get(dayRef(uid, date));
+    const qSnaps = await Promise.all(quests.map((q) => tx.get(doc(questsRef(uid), q.id))));
+    if (!pSnap.exists()) throw new Error('找不到玩家資料');
+    const profile = pSnap.data() as Profile;
+    const day: DayLog = dSnap.exists() ? (dSnap.data() as DayLog) : { entries: {}, settled: false };
+    if (day.settled) throw new Error('這一天已經結算過了');
+    const entries = change({ ...day.entries });
+    const fresh = qSnaps.filter((s) => s.exists()).map((s) => ({ ...(s.data() as Quest), id: s.id }));
+    const result = settleDay(fresh, entries);
+    const xp = result.xp - (day.xpApplied ?? 0);
+    const crystalsNow = crystalsFromXp(result.xp);
+    const crystals = crystalsNow - (day.crystalsApplied ?? 0);
+    tx.update(userRef(uid), {
+      xp: Math.max(0, profile.xp + xp),
+      stats: addStats(profile.stats, statsDiff(result.statGains, day.statsApplied ?? {})),
+      crystals: Math.max(0, (profile.crystals ?? 0) + crystals),
+    });
+    tx.set(dayRef(uid, date), {
+      entries,
+      settled: false,
+      xpApplied: result.xp,
+      statsApplied: result.statGains,
+      crystalsApplied: crystalsNow,
+    });
+    return xp;
+  });
+}
+
+/**
+ * 每天 24:00 結算紀錄：後台排程（scripts/close-days.ts）會在半夜處理；
+ * 打開 App 時也會把還沒結算的過去日子補上（只記錄，不重複加經驗值）。回傳最近一天的結果。
+ */
+export async function closePastDays(uid: string, quests: Quest[]): Promise<{ date: string; outcome: SettleOutcome } | null> {
+  const today = todayKey();
+  const snap = await getDocs(query(collection(db, 'users', uid, 'days'), where('settled', '==', false)));
+  const dates = snap.docs.map((d) => d.id).filter((d) => d < today).sort();
+  let last: { date: string; outcome: SettleOutcome } | null = null;
+  for (const d of dates) {
+    try {
+      last = { date: d, outcome: await settle(uid, d, quests, true) };
+    } catch { /* 已被後台或其他裝置結算 */ }
+  }
+  return last;
+}
+
 // ---------- 結算 ----------
 
-export interface SettleOutcome extends SettleResult {
-  xpBefore: number;
-  xpAfter: number;
-  dayStreak: number;
-  activeDates: string[];
-  penaltyLoss: number; // 沒完成懲罰任務被扣的 XP
-  nextPenalty: Penalty | null; // 明天的懲罰任務
-  crystals: number; // 獲得的魔晶石
-}
+export type SettleOutcome = CloseOutcome;
 
 export async function settle(
   uid: string,
@@ -164,52 +215,12 @@ export async function settle(
     const profile = pSnap.data() as Profile;
     const day: DayLog = dSnap.exists() ? (dSnap.data() as DayLog) : { entries: {}, settled: false };
     if (day.settled) throw new Error('今天已經結算過了');
-
-    const entries = { ...day.entries };
-    if (skipRemaining) {
-      for (const q of quests) {
-        const e = entries[q.id];
-        if (!e || e.status === 'pending') entries[q.id] = { ...e, status: (e?.progress ?? 0) > 0 ? 'partial' : 'skipped' };
-      }
-    }
     const fresh = qSnaps.filter((s) => s.exists()).map((s) => ({ ...(s.data() as Quest), id: s.id }));
-    const result = settleDay(fresh, entries);
-    const active = Object.values(result.ratios).some((r) => r > 0);
-    const streak = nextDayStreak(profile, date, active);
-
-    for (const q of fresh) {
-      tx.update(doc(questsRef(uid), q.id), nextQuestState(q, date, result.ratios[q.id] ?? 0));
-    }
-    const c = countersOf(profile);
-    const pen = settlePenalty(profile.penalty, date, dayRate(result.ratios), !!profile.penaltyOff || isElder());
-    const xpAfter = Math.max(0, profile.xp + result.xp - pen.xpLoss);
-    const crystals = crystalsFromXp(result.xp);
-    tx.update(userRef(uid), {
-      xp: xpAfter,
-      stats: addStats(profile.stats, result.statGains),
-      ...streak,
-      counters: { ...c, settled: c.settled + 1, allClear: c.allClear + (result.allClear ? 1 : 0) },
-      penalty: pen.next,
-      crystals: (profile.crystals ?? 0) + crystals,
-    });
-    tx.set(dayRef(uid, date), {
-      entries,
-      settled: true,
-      xpGained: result.xp,
-      statGains: result.statGains,
-      allClear: result.allClear,
-    });
-
-    return {
-      ...result,
-      xpBefore: profile.xp,
-      xpAfter,
-      dayStreak: streak.dayStreak,
-      activeDates: streak.activeDates,
-      penaltyLoss: pen.xpLoss,
-      nextPenalty: pen.next && pen.next.date > date ? pen.next : null,
-      crystals,
-    };
+    const { profilePatch, dayDoc, questPatches, outcome } = closeDay(profile, day, fresh, date, skipRemaining);
+    for (const q of questPatches) tx.update(doc(questsRef(uid), q.id), q.patch);
+    tx.update(userRef(uid), profilePatch);
+    tx.set(dayRef(uid, date), dayDoc);
+    return outcome;
   });
 }
 
@@ -312,6 +323,10 @@ export async function autoCompleteQuests(uid: string, quests: Quest[], keywords:
       }
     }
     if (done.length) tx.set(dayRef(uid, date), { entries, settled: false }, { merge: true });
+    return done;
+  }).then(async (done) => {
+    // 長輩版：自動打勾也要當下算活力值（重算差額，已經加過的不會重複）
+    if (done.length && instantMode()) await setEntryInstant(uid, date, quests, (e) => e).catch(() => {});
     return done;
   });
 }

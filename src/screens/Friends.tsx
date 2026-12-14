@@ -208,7 +208,7 @@ function Feed({ uid, profile }: { uid: string; profile: Profile }) {
       {!posts ? (
         <div className="empty">讀取中…</div>
       ) : shown.length === 0 ? (
-        <div className="empty">還沒有動態。結算後可以按「分享到動態」。</div>
+        <div className="empty">還沒有動態。每天的結算通知裡可以按「分享到動態」。</div>
       ) : (
         shown.map((p) => <PostCard key={p.id} post={p} uid={uid} profile={profile} />)
       )}

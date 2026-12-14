@@ -49,10 +49,10 @@ export function buildReminder(r: ReminderInput): { title: string; body: string }
   const left = Math.max(0, r.total - r.done);
   let task: string;
   if (r.total === 0) task = '還沒有任務，點進來挑選今天要做的事。';
-  else if (left === 0) task = `今天的 ${r.total} 個任務都完成了，記得結算領取 XP！`;
+  else if (left === 0) task = `今天的 ${r.total} 個任務都完成了，做得好！`;
   else task = `今天有 ${left} 個任務等你完成。`;
   const streak = r.streak > 0 ? ` 🔥 連續 ${r.streak} 天` : '';
-  const settle = r.settledYesterday ? '' : '（昨天還沒結算，可以補結算）';
+  const settle = '';
   return { title, body: `${opener}${task}${streak}${settle}` };
 }
 

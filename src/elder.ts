@@ -66,7 +66,7 @@ export const ELDER_QUESTIONS: { attr: Attr; q: string; options: [string, string,
 export const ELDER_TOUR = [
   { icon: '☀', title: '歡迎使用', body: '每天做幾個簡單的小活動，身體健康、心情也好。這份說明只有 3 頁。' },
   { icon: '✓', title: '做完就按一下', body: '做完一個活動，按右邊的圓圈就好。喝水、散步這種有數量的，可以按「＋」慢慢加。活動下面的小字是做法建議。' },
-  { icon: '★', title: '今天完成了', body: '晚上按下面的「今天完成了」，就會拿到活力值。沒做完也沒關係，不會扣分，明天再來。' },
+  { icon: '★', title: '做完就打勾', body: '做完一項就打勾，馬上拿到活力值；按錯了再按一次就好。沒做完也沒關係，不會扣分，明天再來。' },
 ];
 
 export function greeting(now = new Date()): string {
