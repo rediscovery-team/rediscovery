@@ -63,7 +63,7 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
           {os === 'ios' ? (
             <ol style={{ margin: '6px 0 0', paddingLeft: 20 }}>
               <li>用 <b>Safari</b> 開啟這個網頁</li>
-              <li>點下方的「分享」按鈕（方框加向上箭頭）</li>
+              <li>點下方的「分享」按鈕（方框加向上箭頭；新版 iPhone 先按右下角「⋯」再按「分享」）</li>
               <li>選「加入主畫面」，再按「新增」</li>
             </ol>
           ) : os === 'android' ? (
