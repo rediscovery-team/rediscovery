@@ -6,6 +6,14 @@ import './elder.css';
 import { startMonitor } from './monitor';
 import { applyElderLabels, isElder } from './elder';
 
+// 從 LINE 點開：自動改用手機預設瀏覽器（LINE 支援 openExternalBrowser=1），
+// 因為 Google 登入、通知、加到桌面在 LINE 裡都不能用。只跳一次，不會一直重新整理。
+if (/Line\//i.test(navigator.userAgent) && !new URLSearchParams(location.search).has('openExternalBrowser')) {
+  const u = new URL(location.href);
+  u.searchParams.set('openExternalBrowser', '1');
+  location.replace(u.toString());
+}
+
 // 長輩模式：開啟時換成長輩版的屬性名稱
 applyElderLabels(isElder());
 

@@ -22,6 +22,13 @@ function message(e: unknown) {
 
 // LINE、Facebook、Instagram 等 App 內建瀏覽器，Google 不允許在裡面登入
 const IN_APP = /Line\/|FBAN|FBAV|Instagram|Messenger|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+const IN_LINE = /Line\//i.test(navigator.userAgent);
+/** LINE 支援網址加 openExternalBrowser=1，直接用手機預設瀏覽器打開 */
+function lineExternalUrl() {
+  const u = new URL(window.location.href);
+  u.searchParams.set('openExternalBrowser', '1');
+  return u.toString();
+}
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -107,8 +114,19 @@ export default function Login() {
 
           {IN_APP && (
             <div className="error" style={{ lineHeight: 1.6 }}>
-              你正在 LINE／Facebook／Instagram 的內建瀏覽器裡，Google 不允許在這裡登入。
-              請點右上角「⋯」選「用瀏覽器開啟」（Safari 或 Chrome），或改用下方 Email 登入。
+              {IN_LINE ? (
+                <>
+                  你正在 LINE 裡面，Google 不允許在這裡登入。
+                  <br />
+                  請點<b>右下方「⋯」</b>，選「<b>用預設瀏覽器開啟</b>」（iPhone 是 Safari、安卓是 Chrome），或改用下方 Email 登入。
+                  <a className="btn primary block" style={{ marginTop: 10 }} href={lineExternalUrl()}>用瀏覽器打開</a>
+                </>
+              ) : (
+                <>
+                  你正在 Facebook／Instagram 等 App 的內建瀏覽器裡，Google 不允許在這裡登入。
+                  請點右上角「⋯」選「用瀏覽器開啟」（Safari 或 Chrome），或改用下方 Email 登入。
+                </>
+              )}
             </div>
           )}
           <button className="btn primary block" disabled={busy} onClick={() => run(googleSignIn)}>
