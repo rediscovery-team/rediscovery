@@ -93,6 +93,7 @@ VITE_EMULATOR=1 npm run dev
 ## 每日提醒推播
 
 - 玩家在「設定 → 每日提醒」選時間並開啟；iPhone 需 iOS 16.4 以上，且要先「加入主畫面」從圖示打開
+- 長輩版第一次設定通知（`src/components/NotifyGate.tsx`）：長輩版在手機上還沒開通知時，登入後整個畫面擋住、不能按其他按鈕，自動偵測 iPhone／安卓一步一步引導：iPhone 用 Safari → 加入主畫面 → 從桌面圖示打開 → 打開提醒 → 按允許；安卓在 LINE 裡會給「用 Chrome 打開」按鈕 → 打開提醒 → 按允許；按到不允許會教怎麼改回來。自己在設定關掉提醒的人不會再被擋
 - 早上 9 點運動提醒：開啟提醒的玩家每天當地 09:00 另外收到「記得運動」（長輩版／中二版用語不同），設定裡可關；同一個每小時排程送出，`lastExerciseReminder` 避免重複
 - 推播權杖存在 `users/{uid}/pushTokens/{token}`
 - `.github/workflows/reminders.yml` 每小時 :55 執行 `scripts/send-reminders.ts`，送出下一個整點的提醒（內容：第幾天、今天剩幾個任務、連續天數）
