@@ -78,8 +78,8 @@ export async function testNotification() {
   await navigator.serviceWorker.ready;
   await reg.showNotification('[系統] 測試通知', {
     body: '通知設定成功！每天會在你設定的時間提醒你今天的任務。',
-    icon: '/icons/default-180.png',
-    badge: '/icons/default-180.png',
+    icon: '/icons/default-180.png?v=5',
+    badge: '/icons/default-180.png?v=5',
     data: { link: '/' },
   });
 }
