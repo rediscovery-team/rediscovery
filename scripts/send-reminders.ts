@@ -6,7 +6,7 @@ import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { addDays, dayNumber, liveDayStreak, type DayLog, type Profile } from '../src/game.ts';
-import { buildReminder, DEFAULT_HOUR, DEFAULT_TZ, targetSlot } from '../src/reminder.ts';
+import { buildExerciseReminder, buildReminder, DEFAULT_HOUR, DEFAULT_TZ, EXERCISE_HOUR, targetSlot } from '../src/reminder.ts';
 
 const APP_URL = 'https://rediscovery.web.app/';
 const TEST = process.argv.includes('--test');
@@ -31,6 +31,7 @@ async function main() {
 
   let sent = 0;
   let removed = 0;
+  let exercise = 0;
   for (const [uid, tokens] of byUser) {
     const userRef = db.doc(`users/${uid}`);
     const profile = (await userRef.get()).data() as Profile | undefined;
@@ -40,13 +41,48 @@ async function main() {
     const tz = profile.reminderTz || DEFAULT_TZ;
     const want = profile.reminderHour ?? DEFAULT_HOUR;
     const slot = targetSlot(new Date(), tz);
+    const today = slot.date;
+    const elder = profile.theme === 'elder';
+    const icon = `${APP_URL}icons/${profile.homeIcon || 'default'}-180.png`;
+
+    /** 送一則通知到這位玩家的所有裝置，回傳成功幾台 */
+    const send = async (title: string, body: string, tag: string) => {
+      const res = await messaging.sendEachForMulticast({
+        tokens,
+        notification: { title, body },
+        webpush: {
+          notification: { title, body, icon, badge: icon, tag, renotify: true },
+          fcmOptions: { link: APP_URL },
+        },
+      });
+      res.responses.forEach((r, i) => {
+        if (r.success) return sent++;
+        const code = r.error?.code ?? '';
+        console.warn(`  ${uid.slice(0, 6)} 送出失敗：${code}`);
+        if (code.includes('registration-token-not-registered') || code.includes('invalid-registration-token') || code.includes('invalid-argument')) {
+          removed++;
+          userRef.collection('pushTokens').doc(tokens[i]).delete().catch(() => {});
+        }
+      });
+      return res.successCount;
+    };
+
+    // 早上 9 點運動提醒（設定裡可關）
+    const exLate = slot.hour - EXERCISE_HOUR;
+    if (!TEST && profile.exerciseReminderOn !== false && exLate >= 0 && exLate <= CATCH_UP_HOURS && profile.lastExerciseReminder !== today) {
+      const m = buildExerciseReminder({ elder, day: dayNumber(profile.challengeStart, today) });
+      if ((await send(m.title, m.body, 'exercise-reminder')) > 0) {
+        await userRef.update({ lastExerciseReminder: today });
+        exercise++;
+      }
+    }
+
     if (!TEST) {
       const late = slot.hour - want;
       if (late < 0 || late > CATCH_UP_HOURS) continue;
       if (profile.lastReminder === slot.date) continue;
     }
 
-    const today = slot.date;
     const [questSnap, daySnap, ySnap] = await Promise.all([
       userRef.collection('quests').where('active', '==', true).get(),
       userRef.collection('days').doc(today).get(),
@@ -65,28 +101,10 @@ async function main() {
     });
     const title = TEST ? '[系統] 推播測試' : msg.title;
     const body = TEST ? `伺服器推播成功！${msg.body}` : msg.body;
-    const icon = `${APP_URL}icons/${profile.homeIcon || 'default'}-180.png`;
-
-    const res = await messaging.sendEachForMulticast({
-      tokens,
-      notification: { title, body },
-      webpush: {
-        notification: { title, body, icon, badge: icon, tag: 'daily-reminder', renotify: true },
-        fcmOptions: { link: APP_URL },
-      },
-    });
-    res.responses.forEach((r, i) => {
-      if (r.success) return sent++;
-      const code = r.error?.code ?? '';
-      console.warn(`  ${uid.slice(0, 6)} 送出失敗：${code}`);
-      if (code.includes('registration-token-not-registered') || code.includes('invalid-registration-token') || code.includes('invalid-argument')) {
-        removed++;
-        userRef.collection('pushTokens').doc(tokens[i]).delete().catch(() => {});
-      }
-    });
-    if (!TEST && res.successCount > 0) await userRef.update({ lastReminder: slot.date });
+    const ok = await send(title, body, 'daily-reminder');
+    if (!TEST && ok > 0) await userRef.update({ lastReminder: slot.date });
   }
-  console.log(`完成：送出 ${sent} 則，清除失效裝置 ${removed} 台`);
+  console.log(`完成：送出 ${sent} 則（運動提醒 ${exercise} 位），清除失效裝置 ${removed} 台`);
 }
 
 main().catch((e) => {
