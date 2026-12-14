@@ -16,7 +16,7 @@ export default function Achievements({ profile, quests }: { profile: Profile; qu
   return (
     <div className="stack" style={{ marginTop: 8 }}>
       <div className="sys stack">
-        <div className="sys-title">{isElder() ? '我的獎章' : '成就圖鑑'}</div>
+        <div className="sys-title">{isElder() ? '我的成就' : '成就圖鑑'}</div>
         <div style={{ fontSize: 28, fontWeight: 800, whiteSpace: 'nowrap' }}>
           <span className="num">{count}</span>
           <small className="muted num" style={{ fontSize: 16 }}> / {ACHIEVEMENTS.length} 已解鎖</small>

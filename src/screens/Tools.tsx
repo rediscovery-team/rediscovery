@@ -34,7 +34,7 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
   });
   const back = () => setOpen(null);
   const elder = isElder();
-  // 長輩版：小幫手只放「運動」（不用器材）和「健康資訊」
+  // 長輩版：教練只放「運動」（不用器材）和「健康資訊」
   const tools = elder
     ? TOOLS.filter((t) => t.key === 'workout' || t.key === 'library').map((t) =>
         t.key === 'workout'
@@ -53,7 +53,7 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
 
   return (
     <div style={{ marginTop: 18 }}>
-      <div style={{ fontSize: 28, fontWeight: 900, marginBottom: 14 }}>{elder ? '小幫手' : '工具'}</div>
+      <div style={{ fontSize: 28, fontWeight: 900, marginBottom: 14 }}>{elder ? '教練' : '工具'}</div>
       <div className="tool-grid">
         {tools.map((t) => (
           <button
