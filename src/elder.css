@@ -148,3 +148,11 @@
 [data-theme='elder'] .avatar-img { width: 100%; height: 100%; }
 [data-theme='elder'] .avatar-pick { border-radius: 50%; padding: 4px; }
 [data-theme='elder'] .avatar-pick.on { border-color: var(--accent); border-width: 3px; }
+
+/* 每月運動排行榜 */
+.prize-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.prize { text-align: center; border: 2px solid var(--line-soft, #e8dfd3); border-radius: 14px; padding: 8px 4px; background: rgba(255, 255, 255, 0.6); }
+.prize img, .prize-ph { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: grid; place-items: center; font-size: 36px; background: #fde7d3; }
+.prize-place { font-weight: 800; margin-top: 4px; font-size: 16px; }
+.moves-me { font-size: 18px; padding: 10px 12px; border-radius: 12px; background: #fde7d3; }
+.choice:disabled { opacity: 1; cursor: default; color: inherit; }

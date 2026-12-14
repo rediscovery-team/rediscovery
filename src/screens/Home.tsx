@@ -4,7 +4,7 @@ import { auth } from '../firebase';
 import {
   CHALLENGE_DAYS, addDays, dayNumber, liveDayStreak, todayKey, type DayEntry, type Profile, type Quest,
 } from '../game';
-import { addQuest, archiveQuest, closePastDays, instantMode, setEntry, setEntryInstant, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
+import { addQuest, archiveQuest, ensureFixedQuests, closePastDays, instantMode, setEntry, setEntryInstant, settle, updateProfile, updateQuest, useDay, useQuests, type SettleOutcome } from '../store';
 import HomeIconPicker from '../components/HomeIconPicker';
 import ReminderSettings from '../components/ReminderSettings';
 import PersonalSettings from '../components/PersonalSettings';
@@ -19,7 +19,7 @@ import { ELDER_AVATARS, homeIconOfAvatar, isElderAvatar } from '../data';
 import { Avatar } from '../components/ui';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard, { ElderStatus } from '../components/StatusCard';
-import { isElder, ELDER_TOUR } from '../elder';
+import { isElder, ELDER_TOUR, ELDER_FIXED } from '../elder';
 import Insights from './Insights';
 import Tools from './Tools';
 import QuestCard from '../components/QuestCard';
@@ -54,6 +54,8 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   // 賽季：建立本季或結算上一季；好友代碼：讓自己出現在排行榜
   useEffect(() => {
     syncSeason(uid).catch(() => {});
+    // 運動、伸展（放鬆）是每個人固定要有的活動（每月運動排行榜就是算這兩項）
+    ensureFixedQuests(uid, ELDER_FIXED).catch(() => {});
     ensureFriendCode(uid, profile).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);

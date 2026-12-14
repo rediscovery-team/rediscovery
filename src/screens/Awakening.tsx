@@ -136,18 +136,19 @@ export default function Awakening({ uid }: { uid: string }) {
         {step === 3 && (
           <div className="sys stack">
             <div className="sys-title">{elder ? '挑幾個每天的活動' : '選擇每日任務'}</div>
-            <div className="muted small">{elder ? '已經幫您勾好最重要的 4 個，之後隨時可以加。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
+            <div className="muted small">{elder ? '都幫您勾好了。「運動」和「伸展（放鬆）」是每天固定的，其他之後都可以改。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
             {TEMPLATES.map((t) => {
               const on = picked.includes(t.key);
               return (
                 <button
                   key={t.key}
                   className={`choice ${on ? 'on' : ''}`}
-                  onClick={() => setPicked((p) => (on ? p.filter((k) => k !== t.key) : [...p, t.key]))}
+                  disabled={t.fixed}
+                  onClick={() => !t.fixed && setPicked((p) => (on ? p.filter((k) => k !== t.key) : [...p, t.key]))}
                 >
                   <div className="row between">
                     <b>{t.title}{t.target ? ` ${t.target} ${t.unit}` : ''}</b>
-                    <span>{on ? '✓' : ''}</span>
+                    <span>{t.fixed ? '固定 ✓' : on ? '✓' : ''}</span>
                   </div>
                   <div className="small muted">
                     <span style={{ color: ATTR_LABEL[t.attr].color }}>{ATTR_LABEL[t.attr].full}</span>

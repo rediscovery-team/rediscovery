@@ -59,6 +59,7 @@ export interface QuestTemplate {
   target: number | null;
   unit: string;
   note?: string;
+  fixed?: boolean; // 固定活動：一定要有，不能修改或拿掉
 }
 
 export const QUEST_TEMPLATES: QuestTemplate[] = [

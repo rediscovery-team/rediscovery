@@ -15,6 +15,7 @@ import { EMPTY_COUNTERS, TIER, achievementXp, type Achievement, type Counters } 
 import { crystalsFromTier, crystalsFromXp, type ShopItem, cannotBuy } from './shop';
 import { closeDay, type CloseOutcome } from './closeDay';
 import { currentTheme } from './theme';
+import { movesDone, nextMoves } from './moves';
 import { DIVISIONS, rolloverSeason, seasonLabel } from './season';
 
 const countersOf = (p: Profile): Counters => ({ ...EMPTY_COUNTERS, ...(p.counters ?? {}) });
@@ -84,6 +85,7 @@ export function newQuestData(t: Omit<QuestTemplate, 'key'>, order: number): Omit
     lastDoneDate: null,
     weekKey: null,
     weekCount: 0,
+    ...(t.fixed ? { fixed: true } : {}),
   };
 }
 
@@ -131,6 +133,21 @@ export async function updateQuest(uid: string, id: string, patch: Partial<Quest>
   await updateDoc(doc(questsRef(uid), id), rest);
 }
 
+/** 固定活動（運動、伸展）：每個人都一定要有，沒有就補上；以前拿掉的就恢復（紀錄還在） */
+let fixedChecked = '';
+export async function ensureFixedQuests(uid: string, fixed: QuestTemplate[]) {
+  if (fixedChecked === uid) return;
+  fixedChecked = uid;
+  const snap = await getDocs(questsRef(uid));
+  const all = snap.docs.map((d) => ({ ...(d.data() as Omit<Quest, 'id'>), id: d.id }));
+  for (const [i, t] of fixed.entries()) {
+    const same = all.filter((q) => q.title === t.title);
+    const hit = same.find((q) => q.active) ?? same[0];
+    if (!hit) await addQuest(uid, t, -fixed.length + i);
+    else if (!hit.fixed || !hit.active) await updateDoc(doc(questsRef(uid), hit.id), { fixed: true, active: true });
+  }
+}
+
 /** 封存而不刪除，過去的紀錄才看得到 */
 export async function archiveQuest(uid: string, id: string) {
   await updateDoc(doc(questsRef(uid), id), { active: false });
@@ -168,7 +185,9 @@ export async function setEntryInstant(
     const xp = result.xp - (day.xpApplied ?? 0);
     const crystalsNow = crystalsFromXp(result.xp);
     const crystals = crystalsNow - (day.crystalsApplied ?? 0);
+    const movesNow = movesDone(fresh, entries);
     tx.update(userRef(uid), {
+      moves: nextMoves(profile, date, movesNow, day.movesApplied ?? 0),
       xp: Math.max(0, profile.xp + xp),
       stats: addStats(profile.stats, statsDiff(result.statGains, day.statsApplied ?? {})),
       crystals: Math.max(0, (profile.crystals ?? 0) + crystals),
@@ -179,6 +198,7 @@ export async function setEntryInstant(
       xpApplied: result.xp,
       statsApplied: result.statGains,
       crystalsApplied: crystalsNow,
+      movesApplied: movesNow,
     });
     return xp;
   });

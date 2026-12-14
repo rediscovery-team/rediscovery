@@ -8,6 +8,7 @@ import { db } from './firebase';
 import { levelInfo, rankOf, type Profile } from './game';
 import { jobOf } from './insights';
 import { seasonField, seasonId, seasonXp } from './season';
+import { monthMoves, movesField } from './moves';
 import { makeFriendCode } from './social';
 import { inboxRef } from './store';
 
@@ -55,6 +56,7 @@ export function publicOf(uid: string, p: Profile): Omit<PublicProfile, 'updatedA
     seasonXp: sxp,
     division: p.season?.division ?? 0,
     [seasonField(sid)]: sxp,
+    [movesField(seasonId())]: monthMoves(p, seasonId()),
   };
 }
 
@@ -165,6 +167,19 @@ export function useLeaderboard(sid: string) {
         setList(s.docs.map((d) => d.data() as PublicProfile)),
       () => setList([])),
     [sid],
+  );
+  return list;
+}
+
+/** 每月運動・伸展排行榜（前 100 名，0 次的不列） */
+export function useMovesBoard(month: string) {
+  const [list, setList] = useState<PublicProfile[] | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(movesField(month), 'desc'), limit(100)), (s) =>
+        setList(s.docs.map((d) => d.data() as PublicProfile).filter((p) => ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0)),
+      () => setList([])),
+    [month],
   );
   return list;
 }
