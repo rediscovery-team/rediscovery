@@ -7,7 +7,7 @@ import { platform } from '../homeIcon';
 
 const HELP: Partial<Record<PushState, string>> = {
   'in-app': '你正在 LINE／Facebook 等 App 的內建瀏覽器裡，這裡收不到通知。請點右上角「⋯」→「用瀏覽器開啟」。',
-  'ios-browser': 'iPhone 要先把 Rediscovery 加到主畫面才能收通知：在 Safari 按「分享」→「加入主畫面」，再從主畫面的圖示打開，回到這裡開啟通知。',
+  'ios-browser': 'iPhone 要先把 Rediscovery 加到主畫面才能收通知：在 Safari 按「分享」（新版 iPhone 在右下角「⋯」裡）→「加入主畫面」，再從主畫面的圖示打開，回到這裡開啟通知。',
   'ios-old': '需要 iOS 16.4 以上才能收網頁通知，請先更新 iPhone 系統。',
   unsupported: '這個瀏覽器不支援網頁通知。Android 請用 Chrome；iPhone 請用 Safari 並加到主畫面。',
   denied:

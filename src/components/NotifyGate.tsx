@@ -25,6 +25,14 @@ const IOS_BROWSER_NAME = /CriOS/i.test(navigator.userAgent) ? 'Chrome'
   : /EdgiOS/i.test(navigator.userAgent) ? 'Edge'
   : /GSA\//i.test(navigator.userAgent) ? 'Google App' : '其他瀏覽器';
 
+/** iOS 26 以後 Safari 的分享改到右下角「⋯」裡（UA 的 OS 版本凍結在 18，要看 Version/26） */
+const SAFARI_NEW = (() => {
+  const ua = navigator.userAgent;
+  const v = ua.match(/Version\/(\d+)/);
+  const os = ua.match(/OS (\d+)_/);
+  return (v ? Number(v[1]) >= 26 : false) || (os ? Number(os[1]) >= 26 : false);
+})();
+
 /** iPhone：直接用 Safari 打開這個網址（iOS 17 以上大多可用） */
 function safariUrl() {
   return `x-safari-${window.location.origin}${window.location.pathname}`;
@@ -136,11 +144,27 @@ export default function NotifyGate({ uid, profile, state, onState }: {
     body = (
       <>
         <p className="gate-lead">iPhone 要先用 <b>Safari</b> 把 Rediscovery 放到桌面，才收得到提醒。</p>
-        <Step n={1}>按畫面最下面中間的「分享」按鈕 <b className="gate-icon">⬆︎</b>（方框加向上箭頭）</Step>
-        <Step n={2}>往下滑，按「<b>加入主畫面</b>」</Step>
-        <Step n={3}>右上角按「<b>新增</b>」</Step>
-        <Step n={4}>回到手機桌面，點 <b>Rediscovery</b> 圖示打開，再登入一次</Step>
-        <p className="small muted">找不到「分享」？先點一下網址列，下面的工具列就會出現。</p>
+        {SAFARI_NEW ? (
+          <>
+            <Step n={1}>按畫面<b>右下角</b>的「<b>⋯</b>」（三個點）</Step>
+            <Step n={2}>按「<b>分享</b>」 <b className="gate-icon">⬆︎</b></Step>
+            <Step n={3}>往下滑，按「<b>加入主畫面</b>」（沒看到的話先按「更多」）</Step>
+            <Step n={4}>右上角按「<b>新增</b>」</Step>
+            <Step n={5}>回到手機桌面，點 <b>Rediscovery</b> 圖示打開，再登入一次</Step>
+          </>
+        ) : (
+          <>
+            <Step n={1}>按畫面最下面中間的「分享」按鈕 <b className="gate-icon">⬆︎</b>（方框加向上箭頭）</Step>
+            <Step n={2}>往下滑，按「<b>加入主畫面</b>」</Step>
+            <Step n={3}>右上角按「<b>新增</b>」</Step>
+            <Step n={4}>回到手機桌面，點 <b>Rediscovery</b> 圖示打開，再登入一次</Step>
+          </>
+        )}
+        <p className="small muted">
+          {SAFARI_NEW
+            ? '找不到「⋯」？先往上滑一下畫面，下面的工具列就會出現。'
+            : '找不到「分享」？先點一下網址列，下面的工具列就會出現。如果右下角是「⋯」，就按「⋯」→「分享」。'}
+        </p>
       </>
     );
   } else if (state === 'denied') {
