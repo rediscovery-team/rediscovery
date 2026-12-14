@@ -204,7 +204,8 @@ button { cursor: pointer; }
   padding: 10px 12px; border-radius: var(--radius); z-index: 20;
 }
 .bottom-nav {
-  position: fixed; left: 0; right: 0; bottom: 0; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); z-index: 30;
+  /* --nav-drop：iOS 26 桌面 App 視窗高度算錯時，往下補到螢幕最底（src/main.tsx） */
+  position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--nav-drop, 0px)); height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); z-index: 30;
   background: rgba(3, 6, 13, 0.95); border-top: 1px solid var(--line-soft);
   display: flex; justify-content: center;
 }

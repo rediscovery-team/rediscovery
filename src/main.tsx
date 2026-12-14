@@ -19,15 +19,22 @@ applyElderLabels(isElder());
 
 startMonitor();
 
-// iOS 26 桌面 App：系統有時讓網頁沒有延伸到螢幕最底（下面多一塊空白），偵測到就把底部選單的留白拿掉
-function checkShortViewport() {
+// iOS 26 桌面 App 的 bug：有時網頁以為視窗比螢幕矮（差一個狀態列高），
+// position:fixed; bottom:0 的底部選單就會浮在半空中、下面多一塊空白，而且每個分頁不一樣。
+// 量出差多少，用 --nav-drop 把選單往下補到螢幕最底。
+function fixNavDrop() {
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const portrait = window.innerHeight > window.innerWidth;
-  const short = standalone && portrait && screen.height - window.innerHeight > 40;
-  document.documentElement.classList.toggle('short-vp', short);
+  const gap = standalone && portrait ? screen.height - window.innerHeight : 0;
+  const drop = gap > 0 && gap < 140 ? gap : 0;
+  document.documentElement.style.setProperty('--nav-drop', `${drop}px`);
 }
-checkShortViewport();
-window.addEventListener('resize', checkShortViewport);
+fixNavDrop();
+window.addEventListener('resize', fixNavDrop);
+window.visualViewport?.addEventListener('resize', fixNavDrop);
+window.addEventListener('scroll', fixNavDrop, { passive: true });
+document.addEventListener('click', () => setTimeout(fixNavDrop, 50));
+window.addEventListener('pageshow', fixNavDrop);
 
 // Service Worker：推播＋離線快取（每次打開都會檢查有沒有新版）
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
