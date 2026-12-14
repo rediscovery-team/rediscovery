@@ -13,15 +13,8 @@ export const HOME_ICONS = [
 
 export type HomeIconId = (typeof HOME_ICONS)[number]['id'];
 
-const KEY = 'homeIcon';
-
+// 2026-12-14：主畫面圖示固定成「健運動」，不再跟著角色換
 export function currentHomeIcon(): HomeIconId {
-  try {
-    const v = localStorage.getItem(KEY);
-    if (v && HOME_ICONS.some((i) => i.id === v)) return v as HomeIconId;
-  } catch {
-    /* 無痕模式等情況讀不到 localStorage */
-  }
   return 'default';
 }
 
@@ -29,16 +22,9 @@ export function iconUrl(id: string, size: 180 | 512 = 180) {
   return `/icons/${id}-${size}.png`;
 }
 
-export function applyHomeIcon(id: HomeIconId) {
-  try {
-    localStorage.setItem(KEY, id);
-  } catch {
-    /* ignore */
-  }
-  const touch = document.getElementById('touch-icon') as HTMLLinkElement | null;
-  if (touch) touch.href = iconUrl(id);
-  const manifest = document.getElementById('manifest') as HTMLLinkElement | null;
-  if (manifest) manifest.href = `/manifests/${id}.webmanifest`;
+export function applyHomeIcon(_id: HomeIconId) {
+  // 圖示固定，不再切換；保留函式讓舊程式呼叫不會出錯
+  return;
 }
 
 /** 已經是從主畫面開啟的 App */

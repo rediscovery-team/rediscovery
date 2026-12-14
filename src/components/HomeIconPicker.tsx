@@ -23,14 +23,14 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
 
   return (
     <div className="stack">
-      <div className="small muted">選一個角色：它會是你在遊戲裡的頭像，也是加入手機主畫面時的圖示（「系統」只換主畫面圖示）。</div>
+      <div className="small muted">選一個角色當你在遊戲裡的頭像。</div>
       <div className="icon-grid">
-        {HOME_ICONS.map((i) => (
+        {HOME_ICONS.filter((i) => i.id !== 'default').map((i) => (
           <button
             key={i.id}
             className={`icon-pick ${picked === i.id ? 'on' : ''}`}
             onClick={() => pick(i.id)}
-            aria-label={`主畫面圖示：${i.name}`}
+            aria-label={`角色：${i.name}`}
             aria-pressed={picked === i.id}
           >
             <img src={iconUrl(i.id)} alt="" width={56} height={56} />
@@ -39,13 +39,6 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
         ))}
       </div>
 
-      {standalone && (
-        <div className="sys small" style={{ padding: 12, lineHeight: 1.7 }}>
-          你現在是從主畫面開啟的。手機不允許 App 自己更換已經放上主畫面的圖示，
-          要換成新圖示，請先把主畫面上的健運動<b>刪除</b>，再用瀏覽器打開
-          <b> rediscovery.web.app </b>重新加入一次（資料不會不見）。
-        </div>
-      )}
 
       {!standalone && canInstall && (
         <button
@@ -75,7 +68,6 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
           ) : (
             <div className="muted">請用手機的 Safari（iPhone）或 Chrome（Android）開啟 rediscovery.web.app。</div>
           )}
-          <div className="muted" style={{ marginTop: 6 }}>如果之前已經加過，請先把舊的刪掉再加，才會換成新圖示。</div>
           <a href="/guide.html" target="_blank" rel="noopener">看圖解教學 ›</a>
         </div>
       )}

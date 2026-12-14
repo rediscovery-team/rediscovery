@@ -18,7 +18,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://rediscovery.web.app/og-jyd.jpg" />
     <title>健運動</title>
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/default-180.png" type="image/png" />
     <!-- 主畫面圖示：App 會依使用者在設定裡選的圖示替換這兩個連結 -->
     <link id="touch-icon" rel="apple-touch-icon" href="/icons/default-180.png" />
     <link id="manifest" rel="manifest" href="/manifests/default.webmanifest" />
@@ -27,16 +27,6 @@
     <meta name="apple-mobile-web-app-title" content="健運動" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>try{var t=localStorage.getItem('theme')||'elder';if(t&&t!=='system'&&/^(shadow|flame|jade|gold|ice|rose|elder)$/.test(t))document.documentElement.dataset.theme=t}catch(e){}</script>
-    <script>
-      // 在 React 載入前就換好圖示，iPhone「加入主畫面」時才會抓到使用者選的那張
-      try {
-        var i = localStorage.getItem('homeIcon');
-        if (['hunter', 'jade', 'shadow', 'light', 'holy', 'flame'].indexOf(i) >= 0) {
-          document.getElementById('touch-icon').href = '/icons/' + i + '-180.png';
-          document.getElementById('manifest').href = '/manifests/' + i + '.webmanifest';
-        }
-      } catch (e) {}
-    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -44,10 +34,10 @@
   <body>
     <div id="root">
       <!-- 啟動畫面：程式載入前顯示，載入後會被 App 取代 -->
-      <div style="min-height:100vh;display:grid;place-items:center;background:#03060d;color:#a5f3fc;font-family:system-ui,sans-serif">
+      <div style="min-height:100vh;display:grid;place-items:center;background:#fbf7f0;color:#c2410c;font-family:system-ui,sans-serif">
         <div style="text-align:center">
-          <img src="/icons/default-180.png" width="96" height="96" alt="" style="border-radius:22px;box-shadow:0 0 40px rgba(56,189,248,.5)" />
-          <div style="margin-top:18px;letter-spacing:.3em;font-size:13px">SYSTEM LOADING</div>
+          <img src="/icons/default-180.png" width="96" height="96" alt="" style="border-radius:22px;box-shadow:0 8px 24px rgba(194,65,12,.25)" />
+          <div style="margin-top:18px;letter-spacing:.2em;font-size:18px">載入中…</div>
         </div>
       </div>
     </div>

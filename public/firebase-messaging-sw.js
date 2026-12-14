@@ -5,7 +5,7 @@
 const VERSION = 'v4';
 const SHELL = `shell-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
-const SHELL_URLS = ['/', '/index.html', '/icons/default-180.png', '/icon.svg'];
+const SHELL_URLS = ['/', '/index.html', '/icons/default-180.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

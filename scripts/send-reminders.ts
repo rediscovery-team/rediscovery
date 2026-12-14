@@ -46,7 +46,7 @@ async function main() {
     const slot = targetSlot(new Date(), tz);
     const today = slot.date;
     const elder = profile.theme === 'elder';
-    const icon = `${APP_URL}icons/${profile.homeIcon || 'default'}-180.png`;
+    const icon = `${APP_URL}icons/default-180.png`;
 
     /** 送一則通知到這位玩家的所有裝置，回傳成功幾台 */
     const send = async (title: string, body: string, tag: string) => {
