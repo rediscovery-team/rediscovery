@@ -109,7 +109,12 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       return;
     }
     const t = profile.theme as ThemeId | undefined;
-    if (t && t !== currentTheme() && THEMES.some((x) => x.id === t)) applyTheme(t);
+    // 舊玩家（還沒有存主題的）一直是中二版，不要因為新裝置預設長輩版就被換掉
+    if (!t) {
+      if (currentTheme() !== 'system') applyTheme('system');
+      return;
+    }
+    if (t !== currentTheme() && THEMES.some((x) => x.id === t)) applyTheme(t);
   }, [profile.theme]);
 
   // 換手機登入時，套用之前選過的主畫面圖示
