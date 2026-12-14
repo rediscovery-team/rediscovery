@@ -100,21 +100,11 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // 換手機登入時，套用之前選過的主題色
-  // 但如果剛在登入畫面選過風格（中二版／Old school），以剛選的為準並存回雲端
+  // 中二版已拿掉：所有人一律長輩版；舊帳號第一次打開時把雲端設定也改成長輩版
   useEffect(() => {
-    if (takeStylePicked()) {
-      const now = currentTheme();
-      if (profile.theme !== now) updateProfile(uid, { theme: now, ...(now === 'elder' ? { penaltyOff: true, penalty: null, ...(isElderAvatar(profile.avatar) ? {} : { avatar: ELDER_AVATARS[0].id }) } : {}) }).catch(() => {});
-      return;
-    }
-    const t = profile.theme as ThemeId | undefined;
-    // 舊玩家（還沒有存主題的）一直是中二版，不要因為新裝置預設長輩版就被換掉
-    if (!t) {
-      if (currentTheme() !== 'system') applyTheme('system');
-      return;
-    }
-    if (t !== currentTheme() && THEMES.some((x) => x.id === t)) applyTheme(t);
+    takeStylePicked();
+    applyTheme('elder');
+    if (profile.theme !== 'elder') updateProfile(uid, { theme: 'elder', penaltyOff: true, penalty: null, ...(isElderAvatar(profile.avatar) ? {} : { avatar: ELDER_AVATARS[0].id }) }).catch(() => {});
   }, [profile.theme]);
 
   // 換手機登入時，套用之前選過的主畫面圖示

@@ -14,13 +14,13 @@ export const THEMES = [
 ] as { id: string; name: string; color: string; item?: string }[];
 export type ThemeId = string;
 
+// 2026-12-14 KJ：中二版拿掉，所有人一律長輩版
 export function currentTheme(): ThemeId {
-  // 第一次打開（還沒存過主題）預設長輩版；中二版要登入後到設定切換
-  const t = (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) || 'elder';
-  return THEMES.some((x) => x.id === t) ? (t as ThemeId) : 'system';
+  return 'elder';
 }
 
-export function applyTheme(id: ThemeId) {
+export function applyTheme(_id?: ThemeId) {
+  const id: ThemeId = 'elder';
   if (id === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = id;
   applyElderLabels(id === 'elder');
