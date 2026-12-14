@@ -7,10 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'normal = 依設定時間送；test = 立刻送測試通知給所有已開啟的裝置'
+        description: 'normal = 依設定時間送；test = 立刻送測試通知；exercise-test = 立刻送一則運動提醒'
         type: choice
-        options: [test, normal]
+        options: [test, exercise-test, normal]
         default: test
+      only_uid:
+        description: '只送給這位玩家（uid，留空 = 所有已開啟的裝置）'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -32,4 +36,11 @@ jobs:
       - name: Send reminders
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: node --experimental-strip-types --no-warnings scripts/send-reminders.ts ${{ github.event.inputs.mode == 'test' && '--test' || '' }}
+          ONLY_UID: ${{ github.event.inputs.only_uid }}
+          MODE: ${{ github.event.inputs.mode }}
+        run: |
+          case "$MODE" in
+            test) node --experimental-strip-types --no-warnings scripts/send-reminders.ts --test ;;
+            exercise-test) node --experimental-strip-types --no-warnings scripts/send-reminders.ts --exercise-test ;;
+            *) node --experimental-strip-types --no-warnings scripts/send-reminders.ts ;;
+          esac
