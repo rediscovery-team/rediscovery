@@ -116,7 +116,7 @@ export default function ElderExercise({ uid, quests, onBack }: { uid: string; qu
   return (
     <div className="stack" style={{ marginTop: 12 }}>
       <div className="row">
-        <button className="icon-btn" onClick={onBack} aria-label="返回小幫手">‹</button>
+        <button className="icon-btn" onClick={onBack} aria-label="返回教練">‹</button>
         <div style={{ fontSize: 24, fontWeight: 900, marginLeft: 6 }}>運動</div>
       </div>
 
@@ -220,7 +220,7 @@ function VideoAdmin({ uid, onClose }: { uid: string; onClose: () => void }) {
   return (
     <Modal onClose={onClose} title="新增影片（管理員）">
       <div className="stack">
-        <div className="small muted">影片先上傳到 YouTube，設成「不公開」，再把連結貼在這裡。所有長輩都會在「小幫手 → 運動」看到。</div>
+        <div className="small muted">影片先上傳到 YouTube，設成「不公開」，再把連結貼在這裡。所有長輩都會在「教練 → 運動」看到。</div>
         <div className="field">
           <label htmlFor="v-url">YouTube 連結</label>
           <input id="v-url" className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://youtu.be/…" />

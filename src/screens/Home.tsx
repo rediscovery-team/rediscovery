@@ -205,7 +205,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const streak = liveDayStreak(profile, today);
   const elder = isElder();
   // 長輩模式沒有商店
-  const view: NavKey = elder && nav === 'shop' ? 'quests' : nav;
+  const view: NavKey = elder && (nav === 'shop' || nav === 'friends') ? 'quests' : nav;
 
   return (
     <div className="app">
@@ -367,14 +367,14 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       )}
 
       {!tour && !result && unlocked && (
-        <Modal onClose={() => setUnlocked(null)} title={elder ? '得到新獎章' : '成就解鎖'}>
+        <Modal onClose={() => setUnlocked(null)} title={elder ? '達成新成就' : '成就解鎖'}>
           <div className="stack achieve-pop">
             {unlocked.list.map((a) => (
               <AchievementCard key={a.id} a={a} unlockedAt={Date.now()} />
             ))}
             <div className="big-xp glow-text" style={{ textAlign: 'center' }}>+{unlocked.reward.xp} {elder ? '活力值' : 'XP'}</div>
             <button className="btn primary block" onClick={() => setUnlocked(null)}>確認</button>
-            <button className="btn ghost block" onClick={() => { setUnlocked(null); setNav('season'); }}>{elder ? '看我的獎章' : '查看成就圖鑑'}</button>
+            <button className="btn ghost block" onClick={() => { setUnlocked(null); setNav('season'); }}>{elder ? '看我的成就' : '查看成就圖鑑'}</button>
           </div>
         </Modal>
       )}

@@ -46,8 +46,8 @@ export const NAV = [
 
 export type NavKey = (typeof NAV)[number]['key'];
 
-// 長輩模式：不比賽、不購物，分頁名稱改成白話
-const ELDER_NAV: Partial<Record<NavKey, string>> = { quests: '今天', insight: '紀錄', tools: '小幫手', season: '獎章', friends: '親友' };
+// 長輩模式：分頁名稱改成白話；「我的」= 原本的賽季頁（獎章、排行榜、成就）；不購物
+const ELDER_NAV: Partial<Record<NavKey, string>> = { quests: '今天', insight: '紀錄', tools: '教練', season: '我的' };
 
 export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: NavKey) => void }) {
   const elder = isElder();
