@@ -38,6 +38,13 @@ function safariUrl() {
   return `x-safari-${window.location.origin}${window.location.pathname}`;
 }
 
+/** LINE：網址加 openExternalBrowser=1，用手機預設瀏覽器打開 */
+function lineExternalUrl() {
+  const u = new URL(window.location.href);
+  u.searchParams.set('openExternalBrowser', '1');
+  return u.toString();
+}
+
 /** 安卓：直接用 Chrome 打開這個網址 */
 function chromeIntentUrl() {
   const { host, pathname, search } = window.location;
@@ -116,13 +123,14 @@ export default function NotifyGate({ uid, profile, state, onState }: {
       <>
         <p className="gate-lead">你現在是在 {isLine ? 'LINE' : '其他 App'} 裡面打開的，這裡收不到提醒。</p>
         <a className="btn primary block gate-btn" href={chromeIntentUrl()}>用 Chrome 打開</a>
-        <p className="small muted">按了沒反應的話：點右上角「⋮」→「用瀏覽器開啟」。</p>
+        <p className="small muted">{isLine ? '按了沒反應的話：點右下方「⋯」→「用預設瀏覽器開啟」。' : '按了沒反應的話：點右上角「⋮」→「用瀏覽器開啟」。'}</p>
       </>
     ) : (
       <>
         <p className="gate-lead">你現在是在 {isLine ? 'LINE' : '其他 App'} 裡面打開的，這裡收不到提醒。</p>
-        <Step n={1}>點右上角（或右下角）的「⋯」或分享圖示</Step>
-        <Step n={2}>選「用 Safari 開啟」或「在預設瀏覽器開啟」</Step>
+        {isLine && <a className="btn primary block gate-btn" href={lineExternalUrl()}>用 Safari 打開</a>}
+        <Step n={1}>{isLine ? '按了沒反應的話：點右下方的「⋯」' : '點右上角（或右下角）的「⋯」或分享圖示'}</Step>
+        <Step n={2}>選「用預設瀏覽器開啟」或「用 Safari 開啟」</Step>
         <button className="btn block gate-btn" onClick={copyLink}>{copied ? '已複製網址，貼到 Safari 打開' : '找不到的話：複製網址'}</button>
       </>
     );
