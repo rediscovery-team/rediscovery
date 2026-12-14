@@ -7,12 +7,12 @@ import { platform } from '../homeIcon';
 
 const HELP: Partial<Record<PushState, string>> = {
   'in-app': '你正在 LINE／Facebook 等 App 的內建瀏覽器裡，這裡收不到通知。請點右上角「⋯」→「用瀏覽器開啟」。',
-  'ios-browser': 'iPhone 要先把 Rediscovery 加到主畫面才能收通知：在 Safari 按「分享」（新版 iPhone 在右下角「⋯」裡）→「加入主畫面」，再從主畫面的圖示打開，回到這裡開啟通知。',
+  'ios-browser': 'iPhone 要先把健運動加到主畫面才能收通知：在 Safari 按「分享」（新版 iPhone 在右下角「⋯」裡）→「加入主畫面」，再從主畫面的圖示打開，回到這裡開啟通知。',
   'ios-old': '需要 iOS 16.4 以上才能收網頁通知，請先更新 iPhone 系統。',
   unsupported: '這個瀏覽器不支援網頁通知。Android 請用 Chrome；iPhone 請用 Safari 並加到主畫面。',
   denied:
     platform() === 'ios'
-      ? '通知被拒絕了，手機不會再跳出詢問。請到 iPhone「設定」→「通知」→「Rediscovery」打開「允許通知」，再回來按一次開啟。'
+      ? '通知被拒絕了，手機不會再跳出詢問。請到 iPhone「設定」→「通知」→「健運動」打開「允許通知」，再回來按一次開啟。'
       : '通知被封鎖了。請點網址列左邊的鎖頭 →「通知」改成「允許」，或到手機「設定」→「應用程式」→ Chrome →「通知」打開。',
 };
 

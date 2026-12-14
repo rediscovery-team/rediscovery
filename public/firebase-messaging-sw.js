@@ -1,4 +1,4 @@
-/* Rediscovery Service Worker
+/* 健運動 Service Worker
  * 1. 推播：自己處理 push 事件（不從 CDN 載入 Firebase SDK，iPhone 上更穩定）
  * 2. 離線：App 外殼與靜態檔案快取，沒網路也能打開
  */
@@ -84,7 +84,7 @@ self.addEventListener('push', (event) => {
   const n = p.notification || {};
   const d = p.data || {};
   const link = (p.fcmOptions && p.fcmOptions.link) || d.link || '/';
-  const title = n.title || d.title || 'Rediscovery';
+  const title = n.title || d.title || '健運動';
   // iPhone 規定：每一則推播都必須顯示通知，否則可能被取消訂閱
   event.waitUntil(
     self.registration.showNotification(title, {

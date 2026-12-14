@@ -151,21 +151,21 @@ export default function NotifyGate({ uid, profile, state, onState }: {
     title = '把 App 放到手機桌面';
     body = (
       <>
-        <p className="gate-lead">iPhone 要先用 <b>Safari</b> 把 Rediscovery 放到桌面，才收得到提醒。</p>
+        <p className="gate-lead">iPhone 要先用 <b>Safari</b> 把健運動放到桌面，才收得到提醒。</p>
         {SAFARI_NEW ? (
           <>
             <Step n={1}>按畫面<b>右下角</b>的「<b>⋯</b>」（三個點）</Step>
             <Step n={2}>按「<b>分享</b>」 <b className="gate-icon">⬆︎</b></Step>
             <Step n={3}>往下滑，按「<b>加入主畫面</b>」（沒看到的話先按「更多」）</Step>
             <Step n={4}>右上角按「<b>新增</b>」</Step>
-            <Step n={5}>回到手機桌面，點 <b>Rediscovery</b> 圖示打開，再登入一次</Step>
+            <Step n={5}>回到手機桌面，點 <b>健運動</b> 圖示打開，再登入一次</Step>
           </>
         ) : (
           <>
             <Step n={1}>按畫面最下面中間的「分享」按鈕 <b className="gate-icon">⬆︎</b>（方框加向上箭頭）</Step>
             <Step n={2}>往下滑，按「<b>加入主畫面</b>」</Step>
             <Step n={3}>右上角按「<b>新增</b>」</Step>
-            <Step n={4}>回到手機桌面，點 <b>Rediscovery</b> 圖示打開，再登入一次</Step>
+            <Step n={4}>回到手機桌面，點 <b>健運動</b> 圖示打開，再登入一次</Step>
           </>
         )}
         <p className="small muted">
@@ -183,7 +183,7 @@ export default function NotifyGate({ uid, profile, state, onState }: {
         {os === 'ios' ? (
           <>
             <Step n={1}>打開 iPhone 的「設定」</Step>
-            <Step n={2}>點「通知」，找到「Rediscovery」</Step>
+            <Step n={2}>點「通知」，找到「健運動」</Step>
             <Step n={3}>打開「允許通知」，再回到這裡</Step>
           </>
         ) : (
@@ -220,7 +220,7 @@ export default function NotifyGate({ uid, profile, state, onState }: {
         <Step n={1}>按下面的大按鈕</Step>
         <Step n={2}>手機會跳出詢問，請按「<b>允許</b>」</Step>
         <div className="gate-mock" aria-hidden="true">
-          <div className="small">「Rediscovery」想要傳送通知</div>
+          <div className="small">「健運動」想要傳送通知</div>
           <div className="gate-mock-row"><span>不允許</span><span className="yes">允許 👈</span></div>
         </div>
         <button className="btn primary block gate-btn" disabled={busy} onClick={turnOn}>{busy ? '設定中…' : '🔔 打開提醒'}</button>

@@ -42,7 +42,7 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
       {standalone && (
         <div className="sys small" style={{ padding: 12, lineHeight: 1.7 }}>
           你現在是從主畫面開啟的。手機不允許 App 自己更換已經放上主畫面的圖示，
-          要換成新圖示，請先把主畫面上的 Rediscovery <b>刪除</b>，再用瀏覽器打開
+          要換成新圖示，請先把主畫面上的健運動<b>刪除</b>，再用瀏覽器打開
           <b> rediscovery.web.app </b>重新加入一次（資料不會不見）。
         </div>
       )}

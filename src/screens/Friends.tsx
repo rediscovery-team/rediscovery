@@ -74,9 +74,9 @@ function FriendList({ uid, profile }: { uid: string; profile: Profile }) {
   }
 
   async function share() {
-    const text = `一起在 Rediscovery 升級人生！我的好友代碼：${profile.friendCode}`;
+    const text = `一起在健運動升級人生！我的好友代碼：${profile.friendCode}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'Rediscovery', text, url: link });
+      if (navigator.share) await navigator.share({ title: '健運動', text, url: link });
       else {
         await navigator.clipboard.writeText(`${text}\n${link}`);
         setMsg('已複製邀請連結');
