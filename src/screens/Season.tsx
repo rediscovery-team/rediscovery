@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Profile, Quest } from '../game';
 import { DIVISIONS, PROMOTE_AT, KEEP_AT, seasonDaysLeft, seasonField, seasonId, seasonLabel, seasonXp, toPromote } from '../season';
 import { useFriendIds, useLeaderboard, useMovesBoard, usePublicMany, type PublicProfile } from '../socialStore';
-import { monthMoves, movesField } from '../moves';
+import { MOVES_START, monthMoves, movesField } from '../moves';
 import { prizesFor } from '../prizes';
 import { Avatar } from '../components/ui';
 import Achievements from './Achievements';
@@ -123,7 +123,9 @@ const MEDAL = ['🥇', '🥈', '🥉'];
 
 /** 每月運動・伸展排行榜：完成「運動」或「伸展（放鬆）」一次算 1 次，前三名有獎品 */
 function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
-  const month = seasonId();
+  // 還沒開始（2027/1/1 前）：先預告 1 月的排行榜
+  const soon = seasonId() < MOVES_START;
+  const month = soon ? MOVES_START : seasonId();
   const field = movesField(month);
   const all = useMovesBoard(month);
   const blocked = new Set(profile.blocked ?? []);
@@ -136,8 +138,10 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
 
   return (
     <section className="sys stack moves-board">
-      <div className="sys-title">{m} 月運動排行榜</div>
-      <div className="small muted">每完成一次「運動」或「伸展（放鬆）」就算 1 次。每月月底結算，前三名有獎品！</div>
+      <div className="sys-title">{m} 月運動排行榜{soon ? '（敬請期待）' : ''}</div>
+      <div className="small muted">
+        {soon ? `${month.slice(0, 4)} 年 ${m} 月 1 日到 ${m} 月 31 日計分：` : ''}每完成一次「運動」或「伸展（放鬆）」就算 1 次。每月月底結算，前三名有獎品！
+      </div>
       <div className="prize-row">
         {[1, 2, 3].map((place) => {
           const pz = prizes.find((x) => x.place === place);
@@ -150,6 +154,8 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
           );
         })}
       </div>
+{!soon && (
+        <>
       <div className="row between moves-me">
         <span>我這個月</span>
         <b><span className="num">{mine}</span> 次{myRank >= 0 ? `・第 ${myRank + 1} 名` : ''}</b>
@@ -170,6 +176,8 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
           ))
         )}
       </div>
+        </>
+      )}
     </section>
   );
 }
