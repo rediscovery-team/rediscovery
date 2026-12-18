@@ -30,7 +30,7 @@ export const CARE_ARTICLES: Article[] = [
       { title: '衛福部：家庭照顧者關懷專線 0800-507272', url: 'https://mohw.gov.tw/cp-16-79309-1.html' },
     ],
     videos: [
-      { title: '1966 長照專線，讓我們接住你（國語）', youtubeId: 'EcjfRaeaXeU' },
+      { title: '長照政策簡介（中文版）', youtubeId: 'gL1W7gyLkjU', note: '衛福部' },
       { title: '長照 1966 喘息服務（國語）', youtubeId: 'a7JWckqgfag' },
     ],
   },
