@@ -8,6 +8,7 @@ export const CARE_ARTICLES: Article[] = [
   {
     id: 'care-tw-1966',
     category: 'care',
+    audio: { src: '/audio/care-tw-1966.mp3', voice: 'AI 配音・約 1 分半' },
     title: '家人開始需要照顧時，第一通電話打 1966',
     summary: '從媽媽跌倒那天說起：台灣長照怎麼申請、照顧者也能喘口氣。',
     minutes: 4,

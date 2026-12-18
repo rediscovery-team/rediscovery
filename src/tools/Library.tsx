@@ -14,6 +14,12 @@ export default function Library({ onBack }: { onBack: () => void }) {
         </div>
         <h1 style={{ fontSize: 26, margin: '4px 0' }}>{art.title}</h1>
         <div className="small muted">約 {art.minutes} 分鐘・更新於 {art.updated}{art.reviewedBy ? `・審稿：${art.reviewedBy}` : ''}</div>
+        {art.audio && (
+          <div className="stack" style={{ gap: 4 }}>
+            <div className="small"><b>🎧 聽故事</b>{art.audio.voice ? <span className="muted">・{art.audio.voice}</span> : null}</div>
+            <audio controls preload="none" src={art.audio.src} style={{ width: '100%' }} />
+          </div>
+        )}
         <div className="sys">
           {art.body.map((p, i) => (p.startsWith('## ') ? <h3 key={i}>{p.slice(3)}</h3> : <p key={i}>{p}</p>))}
         </div>
