@@ -1,5 +1,6 @@
 // 健康資訊庫：分類與文章（WBS 8.12）。新增文章只要往 ARTICLES 加一筆；長篇文章放在 src/articles/。
 import { CARE_ARTICLES } from './articles/care.ts';
+import { MIND_ARTICLES } from './articles/mind.ts';
 
 export interface Category {
   id: string;
@@ -31,6 +32,8 @@ export interface Article {
   sources?: Source[];
   /** 短影片（YouTube） */
   videos?: ArticleVideo[];
+  /** 故事朗讀音檔：放在 public/audio/，src 寫 '/audio/檔名.mp3' */
+  audio?: { src: string; voice?: string };
   /** true＝還在審稿，不會出現在 App 裡 */
   draft?: boolean;
 }
@@ -46,7 +49,7 @@ export interface ArticleVideo {
   note?: string; // 例如「英文，可開自動字幕」
 }
 
-export const ALL_ARTICLES: Article[] = [...CARE_ARTICLES];
+export const ALL_ARTICLES: Article[] = [...CARE_ARTICLES, ...MIND_ARTICLES];
 /** App 裡看得到的文章（不含 draft） */
 export const ARTICLES: Article[] = ALL_ARTICLES.filter((a) => !a.draft);
 
