@@ -35,6 +35,7 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-denmark-reablement',
+    draft: true, // 待 KJ 審稿
     category: 'care',
     title: '丹麥：先教你自己來，再決定要不要幫你',
     summary: '丹麥小鎮 Fredericia 的「再能訓練」，讓近一半長輩重新自己生活。',
@@ -62,6 +63,7 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-netherlands-buurtzorg',
+    draft: true, // 待 KJ 審稿
     category: 'care',
     title: '荷蘭 Buurtzorg：一群護理師，把照顧還給鄰里',
     summary: '沒有主管、最多 12 人的小團隊，讓護理師有時間坐下來喝杯咖啡。',
@@ -91,6 +93,7 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-netherlands-hogeweyk',
+    draft: true, // 待 KJ 審稿
     category: 'care',
     title: '荷蘭失智村：住在「正常」的小鎮裡',
     summary: '有超市、餐廳和公園的 Hogeweyk，讓失智長輩照自己的習慣生活。',
@@ -115,6 +118,7 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-japan-community',
+    draft: true, // 待 KJ 審稿
     category: 'care',
     title: '日本：在熟悉的社區裡，老到最後',
     summary: '日本的「地域包括照顧」把住、醫、照顧、預防和生活支援串在一起。',
@@ -140,6 +144,7 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-germany-insurance',
+    draft: true, // 待 KJ 審稿
     category: 'care',
     title: '德國：照顧家人的人，也被制度看見',
     summary: '1995 年起的長照保險，讓家人可以選擇專業服務，或領錢自己照顧。',

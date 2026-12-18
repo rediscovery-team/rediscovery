@@ -31,6 +31,8 @@ export interface Article {
   sources?: Source[];
   /** 短影片（YouTube） */
   videos?: ArticleVideo[];
+  /** true＝還在審稿，不會出現在 App 裡 */
+  draft?: boolean;
 }
 
 export interface Source {
@@ -44,7 +46,9 @@ export interface ArticleVideo {
   note?: string; // 例如「英文，可開自動字幕」
 }
 
-export const ARTICLES: Article[] = [...CARE_ARTICLES];
+export const ALL_ARTICLES: Article[] = [...CARE_ARTICLES];
+/** App 裡看得到的文章（不含 draft） */
+export const ARTICLES: Article[] = ALL_ARTICLES.filter((a) => !a.draft);
 
 export function articlesIn(category: string): Article[] {
   return ARTICLES.filter((a) => a.category === category).sort((a, b) => b.updated.localeCompare(a.updated));
