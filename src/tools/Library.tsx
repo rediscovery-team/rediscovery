@@ -17,6 +17,41 @@ export default function Library({ onBack }: { onBack: () => void }) {
         <div className="sys">
           {art.body.map((p, i) => (p.startsWith('## ') ? <h3 key={i}>{p.slice(3)}</h3> : <p key={i}>{p}</p>))}
         </div>
+        {art.videos && art.videos.length > 0 && (
+          <div className="stack">
+            <h3 style={{ margin: 0 }}>看影片快速了解</h3>
+            {art.videos.map((v) => (
+              <div key={v.youtubeId} className="stack" style={{ gap: 4 }}>
+                <div style={{ position: 'relative', paddingTop: '56.25%', borderRadius: 12, overflow: 'hidden', background: '#000' }}>
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?rel=0&playsinline=1`}
+                    title={v.title}
+                    loading="lazy"
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+                  />
+                </div>
+                <div className="small">
+                  {v.title}
+                  {v.note ? <span className="muted">（{v.note}）</span> : null}
+                  {' '}
+                  <a href={`https://www.youtube.com/watch?v=${v.youtubeId}`} target="_blank" rel="noreferrer">在 YouTube 開啟</a>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {art.sources && art.sources.length > 0 && (
+          <div className="stack" style={{ gap: 6 }}>
+            <h3 style={{ margin: 0 }}>想知道更多</h3>
+            {art.sources.map((s) => (
+              <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="small">
+                {s.title} ↗
+              </a>
+            ))}
+          </div>
+        )}
         <div className="small muted">內容僅供一般知識參考，不能取代醫療專業人員的診斷與建議。</div>
       </div>
     );

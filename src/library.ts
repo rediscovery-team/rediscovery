@@ -1,4 +1,5 @@
-// 健康資訊庫：分類與文章。文章內容待規劃（WBS 8.12），新增文章只要往 ARTICLES 加一筆。
+// 健康資訊庫：分類與文章（WBS 8.12）。新增文章只要往 ARTICLES 加一筆；長篇文章放在 src/articles/。
+import { CARE_ARTICLES } from './articles/care.ts';
 
 export interface Category {
   id: string;
@@ -26,9 +27,28 @@ export interface Article {
   body: string[];
   reviewedBy?: string; // 醫療類文章的審稿者
   updated: string; // YYYY-MM-DD
+  /** 故事下方的延伸閱讀（官方或研究資料） */
+  sources?: Source[];
+  /** 短影片（YouTube） */
+  videos?: ArticleVideo[];
+  /** true＝還在審稿，不會出現在 App 裡 */
+  draft?: boolean;
 }
 
-export const ARTICLES: Article[] = [];
+export interface Source {
+  title: string;
+  url: string;
+}
+
+export interface ArticleVideo {
+  title: string;
+  youtubeId: string;
+  note?: string; // 例如「英文，可開自動字幕」
+}
+
+export const ALL_ARTICLES: Article[] = [...CARE_ARTICLES];
+/** App 裡看得到的文章（不含 draft） */
+export const ARTICLES: Article[] = ALL_ARTICLES.filter((a) => !a.draft);
 
 export function articlesIn(category: string): Article[] {
   return ARTICLES.filter((a) => a.category === category).sort((a, b) => b.updated.localeCompare(a.updated));
