@@ -159,6 +159,10 @@ export async function ensureFixedQuests(uid: string, fixed: QuestTemplate[]) {
       if (q.id !== keep.id && (q.active || q.fixed)) await updateDoc(doc(questsRef(uid), q.id), { active: false, fixed: false });
     }
   }
+  // 喝水加上「一杯為 300ml」（KJ 2026-12-21）：只改還是舊說明的，自己改過說明的不動
+  for (const q of all) {
+    if (q.title === '喝水' && q.note === '一天 6–8 杯') await updateDoc(doc(questsRef(uid), q.id), { note: '一杯為 300ml・一天 6–8 杯' });
+  }
 }
 
 /** 封存而不刪除，過去的紀錄才看得到 */
