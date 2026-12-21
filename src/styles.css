@@ -478,4 +478,4 @@ html[data-theme='elder'] .toast { background: #1f1a17; font-size: 20px; padding:
 .gate-hint { margin-top: auto; margin-bottom: calc(110px + env(safe-area-inset-bottom)); color: #fff; font-size: 20px; font-weight: 700; text-align: center; line-height: 1.6; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 
 /* dailyten：LINE 登入按鈕（LINE 綠） */
-.btn.primary.line-btn, [data-theme="elder"] .btn.primary.line-btn { background: #06C755; border-color: #06C755; color: #fff; box-shadow: none; }
+.btn.primary.line-btn, [data-theme="elder"] .btn.primary.line-btn, [data-theme="elder"] .btn.primary.line-btn:hover { background: #06C755; border-color: #06C755; color: #fff; box-shadow: none; }
