@@ -5,6 +5,8 @@ import './styles.css';
 import './elder.css';
 import { startMonitor } from './monitor';
 import { applyElderLabels, isElder } from './elder';
+import { IS_DAILYTEN } from './site';
+import { captureOaLink } from './line';
 
 // 從 LINE 點開：自動改用手機預設瀏覽器（LINE 支援 openExternalBrowser=1），
 // 因為 Google 登入、通知、加到桌面在 LINE 裡都不能用。只跳一次，不會一直重新整理。
@@ -13,6 +15,9 @@ if (/Line\//i.test(navigator.userAgent) && !new URLSearchParams(location.search)
   u.searchParams.set('openExternalBrowser', '1');
   location.replace(u.toString());
 }
+
+// dailyten：官方帳號給的綁定連結（?link=…），登入後在 Home 配對
+if (IS_DAILYTEN) captureOaLink();
 
 // 長輩模式：開啟時換成長輩版的屬性名稱
 applyElderLabels(isElder());

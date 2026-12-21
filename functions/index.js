@@ -2,7 +2,10 @@
 // 部署：firebase deploy --only functions（需要 Blaze 方案）
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { getFirestore } from 'firebase-admin/firestore';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
+import { handleEvents, issueAccessToken, linkAccount, reply, verifySignature } from './lib/lineOa.js';
 
 initializeApp();
 
@@ -52,5 +55,63 @@ export const lineLogin = onCall(
     }
     const token = await auth.createCustomToken(uid, { provider: 'line' });
     return { token };
+  },
+);
+
+// ---------- LINE 官方帳號「健運動健康計劃」按鈕記分（src/server/lineOa.ts） ----------
+// 官方帳號 Messaging API 的 Channel ID（公開資訊）；Channel secret 和原本 Make.com 的網址放在 Secret Manager：
+//   firebase functions:secrets:set LINE_OA_SECRET
+//   firebase functions:secrets:set LINE_OA_FORWARD_URL
+const OA_CHANNEL_ID = '2009001376';
+const OA_SECRET = defineSecret('LINE_OA_SECRET');
+const OA_FORWARD_URL = defineSecret('LINE_OA_FORWARD_URL');
+
+let cachedToken = { value: '', exp: 0 };
+async function oaToken() {
+  if (cachedToken.exp > Date.now()) return cachedToken.value;
+  const value = await issueAccessToken(OA_CHANNEL_ID, OA_SECRET.value());
+  cachedToken = { value, exp: Date.now() + 20 * 24 * 60 * 60 * 1000 }; // 短期 token 30 天有效，提早換
+  return value;
+}
+
+export const lineOaWebhook = onRequest(
+  { region: 'asia-east1', secrets: [OA_SECRET, OA_FORWARD_URL], maxInstances: 5, timeoutSeconds: 30 },
+  async (req, res) => {
+    if (req.method !== 'POST') { res.status(200).send('ok'); return; }
+    const signature = req.get('x-line-signature');
+    if (!verifySignature(req.rawBody, signature, OA_SECRET.value())) { res.status(401).send('bad signature'); return; }
+
+    // 1. 原封不動轉給原本的 Make.com 情境（簽章一起帶過去，Make 那邊照常運作）
+    const forward = OA_FORWARD_URL.value();
+    if (forward) {
+      await fetch(forward, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-line-signature': signature },
+        body: req.rawBody,
+        signal: AbortSignal.timeout(8000),
+      }).catch((e) => console.error('forward to Make failed', e));
+    }
+
+    // 2. 記分；沒綁定的人回覆綁定連結
+    try {
+      const replies = await handleEvents(getFirestore(), req.body?.events ?? []);
+      if (replies.length) {
+        const token = await oaToken();
+        for (const r of replies) await reply(token, r.replyToken, r.text);
+      }
+    } catch (e) {
+      console.error('lineOa', e);
+    }
+    res.status(200).send('ok');
+  },
+);
+
+/** 網頁 App（dailyten）登入後，用官方帳號給的連結配對帳號 */
+export const linkLineOa = onCall(
+  { region: 'asia-east1', cors: ['https://dailyten.web.app', 'https://dailyten.firebaseapp.com', /localhost:\d+$/], maxInstances: 5 },
+  async (req) => {
+    if (!req.auth?.uid) throw new HttpsError('unauthenticated', 'login required');
+    const token = String(req.data?.token ?? '');
+    return linkAccount(getFirestore(), req.auth.uid, token);
   },
 );

@@ -15,7 +15,7 @@ import { EMPTY_COUNTERS, TIER, achievementXp, type Achievement, type Counters } 
 import { crystalsFromTier, crystalsFromXp, type ShopItem, cannotBuy } from './shop';
 import { closeDay, type CloseOutcome } from './closeDay';
 import { currentTheme } from './theme';
-import { movesBy, nextMoves } from './moves';
+import { applyDayChange } from './dayApply';
 import { DIVISIONS, rolloverSeason, seasonLabel } from './season';
 
 const countersOf = (p: Profile): Counters => ({ ...EMPTY_COUNTERS, ...(p.counters ?? {}) });
@@ -200,29 +200,9 @@ export async function setEntryInstant(
     if (day.settled) throw new Error('這一天已經結算過了');
     const entries = change({ ...day.entries });
     const fresh = qSnaps.filter((s) => s.exists()).map((s) => ({ ...(s.data() as Quest), id: s.id }));
-    const result = settleDay(fresh, entries);
-    const xp = result.xp - (day.xpApplied ?? 0);
-    const crystalsNow = crystalsFromXp(result.xp);
-    const crystals = crystalsNow - (day.crystalsApplied ?? 0);
-    const byNow = movesBy(fresh, entries);
-    const movesNow = byNow.ex + byNow.relax + byNow.ch;
-    // 總數用 movesApplied；分類用 movesByApplied（2027/1 才開始計分，那時每天都有分類紀錄）
-    const moves = nextMoves(profile, date, byNow, day.movesByApplied ?? {}, day.movesApplied ?? 0);
-    tx.update(userRef(uid), {
-      moves,
-      xp: Math.max(0, profile.xp + xp),
-      stats: addStats(profile.stats, statsDiff(result.statGains, day.statsApplied ?? {})),
-      crystals: Math.max(0, (profile.crystals ?? 0) + crystals),
-    });
-    tx.set(dayRef(uid, date), {
-      entries,
-      settled: false,
-      xpApplied: result.xp,
-      statsApplied: result.statGains,
-      crystalsApplied: crystalsNow,
-      movesApplied: movesNow,
-      movesByApplied: byNow,
-    });
+    const { xp, profilePatch, dayDoc } = applyDayChange(profile, day, fresh, entries, date);
+    tx.update(userRef(uid), profilePatch);
+    tx.set(dayRef(uid, date), dayDoc);
     return xp;
   });
 }
