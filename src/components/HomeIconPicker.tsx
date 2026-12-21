@@ -66,7 +66,7 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
               <li>選「加到主畫面」或「安裝應用程式」</li>
             </ol>
           ) : (
-            <div className="muted">請用手機的 Safari（iPhone）或 Chrome（Android）開啟 rediscovery.web.app。</div>
+            <div className="muted">請用手機的 Safari（iPhone）或 Chrome（Android）開啟 {location.host}。</div>
           )}
           <a href="/guide.html" target="_blank" rel="noopener">看圖解教學 ›</a>
         </div>

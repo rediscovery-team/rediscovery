@@ -1,4 +1,5 @@
 import { isElder } from '../elder';
+import { SITE_URL } from '../site';
 import { useEffect, useMemo, useState } from 'react';
 import { todayKey, type Profile } from '../game';
 import { DIVISIONS } from '../season';
@@ -49,7 +50,7 @@ function FriendList({ uid, profile }: { uid: string; profile: Profile }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<PublicProfile | null>(null);
   const [, force] = useState(0);
-  const link = profile.friendCode ? `https://rediscovery.web.app/?invite=${profile.friendCode}` : '';
+  const link = profile.friendCode ? `${SITE_URL}/?invite=${profile.friendCode}` : '';
 
   useEffect(() => {
     const inv = pendingInvite();

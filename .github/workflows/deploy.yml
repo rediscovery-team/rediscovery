@@ -31,3 +31,12 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: rediscovery-c26c8
           channelId: live
+          target: rediscovery
+      # 同一份程式也部署到 https://dailyten.web.app（LINE MINI App 登入版）
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: rediscovery-c26c8
+          channelId: live
+          target: dailyten

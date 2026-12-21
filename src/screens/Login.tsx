@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { currentStyle } from '../theme';
+import { IS_DAILYTEN } from '../site';
+import { lineLogin, lineSignInIfReady } from '../line';
 
 const ERRORS: Record<string, string> = {
   'auth/invalid-credential': 'Email 或密碼不正確',
@@ -31,6 +33,62 @@ function lineExternalUrl() {
 }
 
 export default function Login() {
+  return IS_DAILYTEN ? <LineLoginScreen /> : <DefaultLogin />;
+}
+
+/** dailyten.web.app：只用 LINE 登入（LINE MINI App 裡打開會自動登入） */
+function LineLoginScreen() {
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    lineSignInIfReady()
+      .catch((e) => setError(lineMessage(e)))
+      .finally(() => setBusy(false));
+  }, []);
+
+  async function start() {
+    setBusy(true);
+    setError('');
+    try {
+      await lineLogin();
+    } catch (e) {
+      setError(lineMessage(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="center">
+      <div className="stack" style={{ width: 'min(400px, 100%)' }}>
+        <div style={{ textAlign: 'center', marginBottom: 8 }}>
+          <div className="num glow-text" style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.18em' }}>健運動</div>
+          <div className="muted" style={{ marginTop: 6 }}>每天動一動，身體好、心情好</div>
+        </div>
+        <div className="sys stack">
+          <div className="sys-title">歡迎</div>
+          <div style={{ lineHeight: 1.7 }}>每天幾個簡單的小活動，身體好、心情好。<br />用 LINE 登入就可以開始。</div>
+          {error && <div className="error" style={{ lineHeight: 1.6 }}>{error}</div>}
+          <button className="btn primary block line-btn" disabled={busy} onClick={start}>
+            {busy ? '登入中…' : '用 LINE 登入'}
+          </button>
+          <div className="row small" style={{ justifyContent: 'center', gap: 16 }}>
+            <a href="/about.html">認識 健運動</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function lineMessage(e: unknown) {
+  const code = (e as { code?: string })?.code ?? '';
+  if (code === 'line/no-liff-id') return 'LINE 登入還在設定中，請稍後再試';
+  if (code.startsWith('functions/')) return 'LINE 登入暫時有問題，請再按一次「用 LINE 登入」';
+  return `LINE 登入失敗，請再試一次（${code || (e as Error)?.message || '未知錯誤'}）`;
+}
+
+function DefaultLogin() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

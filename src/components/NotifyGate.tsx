@@ -8,10 +8,13 @@ import { updateProfile } from '../store';
 import { enablePush, pushState, testNotification, type PushState } from '../push';
 import { DEFAULT_HOUR, DEFAULT_TZ } from '../reminder';
 import { platform } from '../homeIcon';
+import { IS_DAILYTEN } from '../site';
 
 /** 需不需要擋住畫面：只有長輩版、手機、還沒開通知、沒有自己關掉提醒 */
 export function needsNotifyGate(profile: Profile, state: PushState | null): boolean {
   if (!state || state === 'on') return false;
+  // dailyten 是 LINE MINI App，LINE 裡收不到網頁推播，提醒改由 LINE 官方帳號傳，不擋畫面
+  if (IS_DAILYTEN) return false;
   if (platform() === 'other') return false;
   if (profile.reminderOn === false) return false;
   return true;
