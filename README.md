@@ -90,7 +90,7 @@ VITE_EMULATOR=1 npm run dev
 - 同一份程式、同一個 Firebase 專案與資料，push `main` 時同時部署到 https://rediscovery.web.app 與 https://dailyten.web.app（`firebase.json` 兩個 hosting target）
 - 網址是 dailyten 時（`src/site.ts` 的 `IS_DAILYTEN`）：登入頁只有「用 LINE 登入」，長輩版風格，不顯示通知防呆引導
 - 登入流程（`src/line.ts`）：LIFF 取得 LINE ID token → Cloud Function `lineLogin`（`functions/index.js`，asia-east1）向 LINE 驗證 → 回傳 Firebase 自訂 token（uid `line:<LINE userId>`）→ `signInWithCustomToken`
-- LINE 設定：LINE Developers → provider「健運動」→ LINE MINI App 頻道「健運動」（未認證，台灣）。Endpoint URL = https://dailyten.web.app，scopes = openid、profile。MINI App 網址 https://miniapp.line.me/2013326568-lkl3AwIH（`src/site.ts` 的 `LIFF_ID`）；Channel ID 寫在 `functions/index.js`。Cloud Function 需要 Blaze 方案，部署用 `firebase deploy --only functions`
+- LINE 設定：LINE Developers → provider「健運動」→ LINE MINI App 頻道「健運動」（未認證，台灣）。Endpoint URL = https://dailyten.web.app，scopes = openid、profile。MINI App 網址 https://miniapp.line.me/2013326568-lkl3AwIH（`src/site.ts` 的 `LIFF_ID`）；Channel ID 寫在 `functions/index.js`。Cloud Function 需要 Blaze 方案（已升級），部署用 `firebase deploy --only functions`（目前在 Firebase Console 的 Cloud Shell 執行）；執行帳戶 `932625322401-compute@developer.gserviceaccount.com` 已對自己加上 `roles/iam.serviceAccountTokenCreator`，否則簽發自訂 token 會出現 signBlob 權限錯誤
 - 本機測試：`VITE_SITE=dailyten npm run dev`
 
 ## 成就

@@ -12,8 +12,8 @@
 | --- | --- | --- | --- | --- | --- |
 | MVP | 57 | 56 | 1 | 0 | 0 |
 | V1.1 | 19 | 19 | 0 | 0 | 0 |
-| V2 | 20 | 7 | 2 | 11 | 0 |
-| **合計** | **96** | **82** | **3** | **11** | **0** |
+| V2 | 20 | 8 | 1 | 11 | 0 |
+| **合計** | **96** | **83** | **2** | **11** | **0** |
 
 ### 已交付的開發回合
 
@@ -72,7 +72,7 @@
 | 3.5 | Firestore 資料模型 | users、quests、days、workouts、focus、journals… | MVP | P0 | ✅ 已完成 | KJ | MVP 範圍完成（含成就累計、推播裝置、日記媒體、回饋、錯誤回報）；賽季／好友留到 V1.1 |
 | 3.6 | Security Rules | 讀寫權限、Pro 欄位保護、Emulator 測試 | MVP | P0 | ✅ 已完成 | KJ | 每人只能讀寫自己的資料；訂閱欄位 plan／proUntil 只能由伺服器寫；回饋、錯誤、通知名單只能新增 |
 | 3.7 | PWA 設定 | Manifest、Service Worker、加入主畫面、離線 | MVP | P1 | ✅ 已完成 | KJ | Manifest、加入主畫面、Service Worker 離線快取（App 外殼與靜態檔）、推播 |
-| 3.8 | dailyten.web.app（LINE MINI App 版） | 同一份程式、同一個 Firebase 資料，另一個網址 dailyten.web.app；長輩版風格；只用 LINE 登入（LIFF 取得 LINE ID token → Cloud Function `lineLogin` 驗證後換 Firebase 自訂 token） | V2 | P1 | 🔵 進行中 | KJ | 程式與 Hosting 網站已完成（`src/site.ts`、`src/line.ts`、`functions/`）；LINE MINI App 頻道「健運動」已建立並填入 LIFF ID（miniapp.line.me/2013326568-lkl3AwIH）；待：Firebase 升級 Blaze、部署 Cloud Function。dailyten 不擋通知引導（LINE 裡收不到網頁推播） |
+| 3.8 | dailyten.web.app（LINE MINI App 版） | 同一份程式、同一個 Firebase 資料，另一個網址 dailyten.web.app；長輩版風格；只用 LINE 登入（LIFF 取得 LINE ID token → Cloud Function `lineLogin` 驗證後換 Firebase 自訂 token） | V2 | P1 | ✅ 已完成 | KJ | 已上線：Firebase 已升級 Blaze（預算提醒 NT$30），Cloud Function `lineLogin` 已部署（執行帳戶已加 Token Creator），電腦瀏覽器實測 LINE 登入成功。MINI App 網址 https://miniapp.line.me/2013326568-lkl3AwIH ；頻道圖示待補（130×130）。dailyten 不擋通知引導（LINE 裡收不到網頁推播） |
 
 ## 4 帳號與覺醒流程
 
@@ -249,3 +249,4 @@
 | 2026-12-18 | KJ | 長照「1966」加上朗讀音檔（ElevenLabs，Jenny 聲音） |
 | 2026-12-21 | KJ | 3.8 開始：新網址 dailyten.web.app（內容同 rediscovery、長輩版），改用 LINE MINI App 登入；Hosting 網站已建立，等 Blaze 與 LINE 頻道設定 |
 | 2026-12-21 | KJ | 3.8：LINE Developers 建立 provider「健運動」與 LINE MINI App 頻道，Endpoint 設為 dailyten.web.app，程式填入 LIFF ID |
+| 2026-12-21 | KJ | 3.8 完成：Firebase 升級 Blaze、部署 lineLogin、LINE 登入實測成功 |
