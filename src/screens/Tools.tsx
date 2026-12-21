@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Profile, Quest } from '../game';
 import Workout from '../tools/Workout';
 import Focus from '../tools/Focus';
@@ -8,7 +8,7 @@ import Meditation from '../tools/Meditation';
 import Calories from '../tools/Calories';
 import Library from '../tools/Library';
 import ElderExercise from '../tools/ElderExercise';
-import { isElder } from '../elder';
+import { clearOpenRelax, isElder, wantsOpenRelax } from '../elder';
 
 type ToolKey = 'workout' | 'focus' | 'journal' | 'breath' | 'meditate' | 'calories' | 'library';
 
@@ -26,6 +26,8 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
   const [open, setOpen] = useState<ToolKey | null>(() => {
     // 計時或訓練進行中時，重新整理後直接回到那個工具
     try {
+      // 從「伸展（放鬆）」活動卡的連結過來：直接打開運動頁（放鬆影片在最上面）
+      if (wantsOpenRelax()) return 'workout';
       if (isElder()) return null;
       if (localStorage.getItem('focusRun')) return 'focus';
       if (localStorage.getItem('workoutSession')) return 'workout';
@@ -33,6 +35,9 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
     return null;
   });
   const back = () => setOpen(null);
+  useEffect(() => {
+    if (wantsOpenRelax()) { clearOpenRelax(); window.scrollTo(0, 0); }
+  }, []);
   const elder = isElder();
   // 長輩版：教練只放「運動」（不用器材）和「健康資訊」
   const tools = elder

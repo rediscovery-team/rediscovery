@@ -50,6 +50,12 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const today = todayKey();
   const [nav, setNav] = useState<NavKey>(() => (pendingInvite() ? 'friends' : 'quests'));
   const [inbox, setInbox] = useState(false);
+  // 「伸展（放鬆）」卡上的「相關影片可參考這裡」→ 切到教練頁（Tools 會直接打開運動頁的放鬆影片）
+  useEffect(() => {
+    const go = () => setNav('tools');
+    window.addEventListener('open-relax', go);
+    return () => window.removeEventListener('open-relax', go);
+  }, []);
   const inboxItems = useInbox(uid);
   const unread = unreadCount(inboxItems, profile);
 

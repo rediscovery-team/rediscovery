@@ -2,7 +2,7 @@ import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, weekKey, type DayEntry, 
 import { fmt } from '../data';
 import { useRef, useState, type TouchEvent } from 'react';
 import QuestArt from './QuestArt';
-import { isElder } from '../elder';
+import { RELAX_TITLE, isElder, openRelaxVideos } from '../elder';
 
 const OPEN = -150; // 左滑後停住的位置（露出「部分完成／跳過」）
 const DONE = 90; // 右滑超過這個距離就完成
@@ -97,6 +97,15 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
             {quest.target ? <span className="num" style={{ fontSize: 15, marginLeft: 8, color: 'var(--accent-2)' }}>{fmt(quest.target)} {quest.unit}</span> : null}
           </div>
           {quest.note ? <div className="small muted" style={{ marginTop: 2 }}>{quest.note}</div> : null}
+          {quest.title === RELAX_TITLE && (
+            <button
+              type="button" className="relax-link"
+              onClick={(e) => { e.stopPropagation(); openRelaxVideos(); }}
+              onTouchStart={(e) => e.stopPropagation()}
+            >
+              ▶ 相關影片可參考這裡
+            </button>
+          )}
           <div className="quest-meta">
             <span style={{ color: attr.color }}>{attr.full}</span>
             <span>⟳ {quest.freqPerWeek === 7 ? '每天' : elder ? `一週 ${quest.freqPerWeek} 次` : `${quest.freqPerWeek}x/週`}・本週 {weekCount}/{quest.freqPerWeek}</span>
