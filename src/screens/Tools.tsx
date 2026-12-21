@@ -8,7 +8,7 @@ import Meditation from '../tools/Meditation';
 import Calories from '../tools/Calories';
 import Library from '../tools/Library';
 import ElderExercise from '../tools/ElderExercise';
-import { clearOpenRelax, isElder, wantsOpenRelax } from '../elder';
+import { clearOpenRelax, isElder, openRelaxTarget, wantsOpenRelax } from '../elder';
 
 type ToolKey = 'workout' | 'focus' | 'journal' | 'breath' | 'meditate' | 'calories' | 'library';
 
@@ -36,7 +36,11 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
   });
   const back = () => setOpen(null);
   useEffect(() => {
-    if (wantsOpenRelax()) { clearOpenRelax(); window.scrollTo(0, 0); }
+    if (!wantsOpenRelax()) return;
+    const where = openRelaxTarget();
+    clearOpenRelax();
+    window.scrollTo(0, 0);
+    if (where === 'challenge') setTimeout(() => document.getElementById('challenge')?.scrollIntoView({ block: 'start' }), 60);
   }, []);
   const elder = isElder();
   // 長輩版：教練只放「運動」（不用器材）和「健康資訊」

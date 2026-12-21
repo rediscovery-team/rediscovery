@@ -60,6 +60,7 @@ export interface DayLog {
   /** 長輩版「打勾就算」：這一天已經先加給玩家的活力值、屬性、魔晶石 */
   xpApplied?: number;
   movesApplied?: number; // 這一天已算進每月運動排行榜的次數
+  movesByApplied?: { ex: number; relax: number; ch: number }; // 同上，分運動／放鬆／週挑戰
   statsApplied?: Partial<Stats>;
   crystalsApplied?: number;
 }
@@ -100,7 +101,7 @@ export interface Profile {
   blocked?: string[]; // 封鎖的玩家 uid
   nutrition?: NutritionGoal; // 卡路里目標
   inboxSeen?: number; // 訊息中心最後查看時間
-  moves?: { id: string; count: number }; // 本月完成運動／伸展的次數（每月排行榜）
+  moves?: { id: string; count: number; ex?: number; relax?: number; ch?: number }; // 本月完成運動／放鬆／週挑戰的次數（每月排行榜）
 }
 
 export interface SeasonState {

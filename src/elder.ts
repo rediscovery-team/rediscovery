@@ -38,6 +38,8 @@ export const ELDER_TEMPLATES: QuestTemplate[] = [
   // KJ 2026-12-21：運動、放鬆只要打勾（不用填分鐘），打勾＝運動超過 10 分鐘／放鬆超過 5 分鐘；不能自己另外新增或刪除
   { key: 'e-exercise', title: '運動', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打勾就代表運動超過 10 分鐘・散步、健康操、坐站、單腳站（扶椅背）都算，頭暈胸悶就先停' },
   { key: 'e-relax', title: '伸展（放鬆）', fixed: true, attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打勾就代表放鬆超過 5 分鐘・轉轉脖子、聳聳肩，手腳慢慢拉開，配合深呼吸' },
+  // KJ 2026-12-21：本週挑戰（跟著每週的挑戰影片做完就打勾），一樣算運動排行榜，一天最多 1 分
+  { key: 'e-challenge', title: '本週挑戰', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '跟著本週挑戰影片做完一次就打勾・每週一換新的影片' },
   { key: 'e-water', title: '喝水', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 8, unit: '杯', note: '一天 6–8 杯' },
   { key: 'e-protein', title: '蛋豆魚肉', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 2, unit: '份', note: '一天 2 份，肌肉才有力' },
   { key: 'e-brain', title: '動腦', attr: 'int', difficulty: 'easy', freqPerWeek: 7, target: 15, unit: '分鐘', note: '看報、下棋、唱歌、麻將都算' },
@@ -74,14 +76,20 @@ export function greeting(now = new Date()): string {
 
 /** 「伸展（放鬆）」活動卡上的連結：跳到 教練 → 運動 最上面的放鬆影片 */
 export const RELAX_TITLE = '伸展（放鬆）';
+export const CHALLENGE_TITLE = '本週挑戰';
 const OPEN_RELAX = 'openRelax';
-export function openRelaxVideos() {
-  try { sessionStorage.setItem(OPEN_RELAX, '1'); } catch { /* ignore */ }
+/** where：relax＝放鬆影片（最上面）、challenge＝本週挑戰影片 */
+export function openRelaxVideos(where: 'relax' | 'challenge' = 'relax') {
+  try { sessionStorage.setItem(OPEN_RELAX, where); } catch { /* ignore */ }
   window.dispatchEvent(new Event('open-relax'));
 }
 /** 教練頁打開時看一下要不要直接開運動頁；用完由 clearOpenRelax 清掉 */
 export function wantsOpenRelax(): boolean {
-  try { return sessionStorage.getItem(OPEN_RELAX) === '1'; } catch { return false; }
+  try { return !!sessionStorage.getItem(OPEN_RELAX); } catch { return false; }
+}
+/** 要跳到哪一區 */
+export function openRelaxTarget(): string | null {
+  try { return sessionStorage.getItem(OPEN_RELAX); } catch { return null; }
 }
 export function clearOpenRelax() {
   try { sessionStorage.removeItem(OPEN_RELAX); } catch { /* ignore */ }
