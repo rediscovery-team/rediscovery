@@ -110,6 +110,7 @@ export default function ElderExercise({ uid, quests, onBack }: { uid: string; qu
     );
   }
 
+  const relax = videos.filter((v) => v.kind === 'relax');
   const demo = videos.filter((v) => v.kind === 'demo');
   const long = videos.filter((v) => v.kind === 'long');
 
@@ -119,6 +120,13 @@ export default function ElderExercise({ uid, quests, onBack }: { uid: string; qu
         <button className="icon-btn" onClick={onBack} aria-label="返回教練">‹</button>
         <div style={{ fontSize: 24, fontWeight: 900, marginLeft: 6 }}>運動</div>
       </div>
+
+      <section className="sys stack">
+        <div className="sys-title">放鬆影片</div>
+        {relax.map((v) => (
+          <VideoCard key={v.id ?? v.youtubeId} v={v} onPlay={() => setPlaying(v)} />
+        ))}
+      </section>
 
       <section className="sys stack">
         <div className="sys-title">跟著做（不用器材）</div>
