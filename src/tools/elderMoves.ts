@@ -53,13 +53,16 @@ export interface Video {
   id?: string;
   title: string;
   youtubeId: string;
-  kind: 'demo' | 'long';
+  /** relax＝放鬆影片（排在最上面）、demo＝示範影片、long＝健康操 */
+  kind: 'relax' | 'demo' | 'long';
   minutes: number;
   note?: string;
 }
 
 /** 內建影片（YouTube 上公開的長者運動影片）；自己錄的影片由管理員在 App 裡新增 */
 export const BUILTIN_VIDEOS: Video[] = [
+  { title: '放鬆伸展 跟著做', youtubeId: '1y5jLM23ZYk', kind: 'relax', minutes: 0 },
+  { title: '十分鐘拉伸運動', youtubeId: 'O1PuqcGY-ik', kind: 'relax', minutes: 10 },
   { title: '懶人全身伸展 10 分鐘', youtubeId: '-KtXq68gVTA', kind: 'demo', minutes: 10 },
   { title: '椅子動感操（坐著做）', youtubeId: 'dHL_DkfF3p0', kind: 'demo', minutes: 0, note: '繁體中文字幕' },
   { title: '活力健康操（站著做）', youtubeId: 'OB3078nw4og', kind: 'demo', minutes: 0, note: '繁體中文字幕' },
