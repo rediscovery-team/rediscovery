@@ -162,6 +162,8 @@ export async function ensureFixedQuests(uid: string, fixed: QuestTemplate[]) {
   // 喝水加上「一杯為 300ml」（KJ 2026-12-21）：只改還是舊說明的，自己改過說明的不動
   for (const q of all) {
     if (q.title === '喝水' && q.note === '一天 6–8 杯') await updateDoc(doc(questsRef(uid), q.id), { note: '一杯為 300ml・一天 6–8 杯' });
+    // 蛋豆魚肉改成打勾就好（KJ 2026-12-21）：舊的「2 份」改掉
+    if (q.title === '蛋豆魚肉' && q.unit === '份') await updateDoc(doc(questsRef(uid), q.id), { target: null, unit: '', note: '一天吃到 2 份就打勾，肌肉才有力' });
   }
 }
 

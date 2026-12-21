@@ -42,7 +42,7 @@ export const ELDER_TEMPLATES: QuestTemplate[] = [
   // KJ 2026-12-21：本週挑戰（跟著每週的挑戰影片做完就打勾），一樣算運動排行榜，一天最多 1 分
   { key: 'e-challenge', title: '本週挑戰', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '跟著本週挑戰影片做完一次就打勾・每週一換新的影片' },
   { key: 'e-water', title: '喝水', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 8, unit: '杯', note: '一杯為 300ml・一天 6–8 杯' },
-  { key: 'e-protein', title: '蛋豆魚肉', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 2, unit: '份', note: '一天 2 份，肌肉才有力' },
+  { key: 'e-protein', title: '蛋豆魚肉', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '一天吃到 2 份就打勾，肌肉才有力' }, // KJ 2026-12-21：不用選幾份，打勾就好
   { key: 'e-brain', title: '動腦', attr: 'int', difficulty: 'easy', freqPerWeek: 7, target: 15, unit: '分鐘', note: '看報、下棋、唱歌、麻將都算' },
   { key: 'e-sun', title: '曬太陽', attr: 'con', difficulty: 'easy', freqPerWeek: 5, target: 15, unit: '分鐘' },
 ];
