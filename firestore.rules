@@ -75,6 +75,12 @@ service cloud.firestore {
       allow delete: if signedIn(uid);
     }
 
+    // 排行榜快取（後台每 30 分鐘用 Admin SDK 寫入）：登入的玩家只能讀兩個網站的排行榜
+    match /leaderboards/{site} {
+      allow read: if authed() && site in ['dailyten', 'rediscovery'];
+      allow write: if false;
+    }
+
     // 動態牆
     match /posts/{postId} {
       allow read: if authed();

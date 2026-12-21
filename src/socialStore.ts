@@ -1,12 +1,13 @@
 // 好友、排行榜、動態牆的資料存取
 import { useEffect, useState } from 'react';
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc,
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, type Query,
   updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { IS_DAILYTEN } from './site';
-import { levelInfo, rankOf, type Profile } from './game';
+import { isLiveWindow, type BoardEntry, type BoardsDoc } from './boards';
+import { levelInfo, rankOf, todayKey, type Profile } from './game';
 import { jobOf } from './insights';
 import { seasonField, seasonId, seasonXp } from './season';
 import { monthMoves, monthMovesBy, movesByField, movesField } from './moves';
@@ -170,31 +171,61 @@ export function sameSite(uid: string | undefined): boolean {
 const BOARD_FETCH = 300;
 const BOARD_SIZE = 100;
 
-export function useLeaderboard(sid: string) {
+/** 現在要不要即時讀排行榜：只有每月最後一天 23:00–24:00（月結算前 1 小時） */
+function liveNow(): boolean {
+  const now = new Date();
+  return isLiveWindow(todayKey(now), now.getHours());
+}
+
+/**
+ * 排行榜：平常讀後台每 30 分鐘算好的 leaderboards/{site}（一份文件，省讀取）；
+ * 月結算前 1 小時、或快取還沒有這個月的資料時，才直接查 publicProfiles（即時）。
+ */
+function useBoard(pick: (d: BoardsDoc) => PublicProfile[] | null, liveQuery: () => Query, liveFilter: (p: PublicProfile) => boolean, dep: string) {
   const [list, setList] = useState<PublicProfile[] | null>(null);
-  useEffect(
-    () =>
-      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(seasonField(sid), 'desc'), limit(BOARD_FETCH)), (s) =>
-        setList(s.docs.map((d) => d.data() as PublicProfile).filter((p) => sameSite(p.uid)).slice(0, BOARD_SIZE)),
-      () => setList([])),
-    [sid],
-  );
+  useEffect(() => {
+    let unsub = () => {};
+    const goLive = () => {
+      unsub();
+      unsub = onSnapshot(liveQuery(), (s) =>
+        setList(s.docs.map((d) => d.data() as PublicProfile).filter((p) => sameSite(p.uid) && liveFilter(p)).slice(0, BOARD_SIZE)),
+      () => setList([]));
+    };
+    if (liveNow()) goLive();
+    else {
+      unsub = onSnapshot(doc(db, 'leaderboards', IS_DAILYTEN ? 'dailyten' : 'rediscovery'), (s) => {
+        const got = s.exists() ? pick(s.data() as BoardsDoc) : null;
+        if (got) setList(got);
+        else goLive();
+      }, () => goLive());
+    }
+    // 開著 App 跨進月結算前 1 小時：改成即時
+    const t = setInterval(() => { if (liveNow()) { clearInterval(t); goLive(); } }, 60_000);
+    return () => { clearInterval(t); unsub(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dep]);
   return list;
 }
 
-/** 每月運動・伸展排行榜（前 100 名，0 次的不列） */
-export function useMovesBoard(month: string) {
-  const [list, setList] = useState<PublicProfile[] | null>(null);
-  useEffect(
-    () =>
-      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(movesField(month), 'desc'), limit(BOARD_FETCH)), (s) =>
-        setList(s.docs.map((d) => d.data() as PublicProfile)
-          .filter((p) => sameSite(p.uid) && ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0)
-          .slice(0, BOARD_SIZE)),
-      () => setList([])),
-    [month],
+const asPublic = (l: BoardEntry[]) => l as unknown as PublicProfile[];
+
+export function useLeaderboard(sid: string) {
+  return useBoard(
+    (d) => (d.month === sid ? asPublic(d.season) : null),
+    () => query(collection(db, 'publicProfiles'), orderBy(seasonField(sid), 'desc'), limit(BOARD_FETCH)),
+    () => true,
+    sid,
   );
-  return list;
+}
+
+/** 每月運動排行榜（前 100 名，0 分的不列） */
+export function useMovesBoard(month: string) {
+  return useBoard(
+    (d) => (d.month === month ? asPublic(d.moves) : d.prev === month ? asPublic(d.movesPrev) : null),
+    () => query(collection(db, 'publicProfiles'), orderBy(movesField(month), 'desc'), limit(BOARD_FETCH)),
+    (p) => ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0,
+    month,
+  );
 }
 
 // ---------- 動態牆 ----------
