@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch, deleteField,
-  query, orderBy, limit, getDocs, where, deleteDoc,
+  query, orderBy, limit, getDocs, getDocsFromServer, where, deleteDoc,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import {
@@ -133,20 +133,30 @@ export async function updateQuest(uid: string, id: string, patch: Partial<Quest>
   await updateDoc(doc(questsRef(uid), id), rest);
 }
 
-/** 固定活動（運動、伸展）：每個人都一定要有，沒有就補上；以前拿掉的就恢復（紀錄還在） */
+/** 固定活動（運動、伸展）：每個人都一定要有，沒有就補上；以前拿掉的就恢復（紀錄還在）；
+ *  同名的重複活動只留一個（2026-12-21 發現有人多了一張「運動」），設定同步成最新的 */
 let fixedChecked = '';
 export async function ensureFixedQuests(uid: string, fixed: QuestTemplate[]) {
   if (fixedChecked === uid) return;
+  // 一定要問伺服器：手機剛登入時本機快取可能還是空的，會誤以為沒有而多加一張
+  const snap = await getDocsFromServer(questsRef(uid));
   fixedChecked = uid;
-  const snap = await getDocs(questsRef(uid));
   const all = snap.docs.map((d) => ({ ...(d.data() as Omit<Quest, 'id'>), id: d.id }));
   for (const [i, t] of fixed.entries()) {
     const same = all.filter((q) => q.title === t.title);
-    const hit = same.find((q) => q.active) ?? same[0];
-    if (!hit) await addQuest(uid, t, -fixed.length + i);
-    else if (!hit.fixed || !hit.active || hit.target !== t.target || (hit.unit ?? '') !== t.unit || (hit.note ?? '') !== (t.note ?? '')) {
-      // 也把舊的設定同步成最新的（例如 2026-12-21 起運動、放鬆改成只要打勾）
-      await updateDoc(doc(questsRef(uid), hit.id), { fixed: true, active: true, target: t.target, unit: t.unit, note: t.note ?? '' });
+    if (!same.length) {
+      await addQuest(uid, t, -fixed.length + i);
+      continue;
+    }
+    // 留有紀錄的那張；都沒有就留最早建立的
+    const keep = [...same].sort((a, b) =>
+      (b.bestStreak ?? 0) - (a.bestStreak ?? 0) || (b.lastDoneDate ? 1 : 0) - (a.lastDoneDate ? 1 : 0) || Number(b.active) - Number(a.active) || a.createdAt - b.createdAt,
+    )[0];
+    if (!keep.fixed || !keep.active || keep.target !== t.target || (keep.unit ?? '') !== t.unit || (keep.note ?? '') !== (t.note ?? '')) {
+      await updateDoc(doc(questsRef(uid), keep.id), { fixed: true, active: true, target: t.target, unit: t.unit, note: t.note ?? '' });
+    }
+    for (const q of same) {
+      if (q.id !== keep.id && (q.active || q.fixed)) await updateDoc(doc(questsRef(uid), q.id), { active: false, fixed: false });
     }
   }
 }
