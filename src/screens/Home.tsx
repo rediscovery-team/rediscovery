@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
+import { IS_DAILYTEN } from '../site';
+import { lineSignOut } from '../line';
 import { auth } from '../firebase';
 import {
   CHALLENGE_DAYS, addDays, dayNumber, liveDayStreak, todayKey, type DayEntry, type Profile, type Quest,
@@ -403,7 +405,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
             <ReminderSettings uid={uid} profile={profile} />
             <button className="btn ghost block" onClick={() => { setSettings(false); setFeedback(true); }}>意見回饋</button>
             <button className="btn ghost block" onClick={() => { setSettings(false); setTour(true); }}>重看新手導覽</button>
-            <button className="btn danger block" onClick={() => signOut(auth)}>登出</button>
+            <button className="btn danger block" onClick={() => (IS_DAILYTEN ? lineSignOut() : signOut(auth))}>登出</button>
           </div>
         </Modal>
       )}

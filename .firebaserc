@@ -1,1 +1,17 @@
-{ "projects": { "default": "rediscovery-c26c8" } }
+{
+  "projects": {
+    "default": "rediscovery-c26c8"
+  },
+  "targets": {
+    "rediscovery-c26c8": {
+      "hosting": {
+        "rediscovery": [
+          "rediscovery"
+        ],
+        "dailyten": [
+          "dailyten"
+        ]
+      }
+    }
+  }
+}

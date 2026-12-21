@@ -85,6 +85,14 @@ VITE_EMULATOR=1 npm run dev
 - 訂閱欄位 `plan`、`proUntil` 只能由伺服器寫入
 - 介紹頁的新功能通知名單寫進 `waitlist`
 
+## dailyten.web.app（LINE MINI App 版）
+
+- 同一份程式、同一個 Firebase 專案與資料，push `main` 時同時部署到 https://rediscovery.web.app 與 https://dailyten.web.app（`firebase.json` 兩個 hosting target）
+- 網址是 dailyten 時（`src/site.ts` 的 `IS_DAILYTEN`）：登入頁只有「用 LINE 登入」，長輩版風格，不顯示通知防呆引導
+- 登入流程（`src/line.ts`）：LIFF 取得 LINE ID token → Cloud Function `lineLogin`（`functions/index.js`，asia-east1）向 LINE 驗證 → 回傳 Firebase 自訂 token（uid `line:<LINE userId>`）→ `signInWithCustomToken`
+- 設定：`src/site.ts` 的 `LIFF_ID`、`functions/.env` 的 `LINE_CHANNEL_ID`（LINE Developers → LINE MINI App 頻道）；Cloud Function 需要 Blaze 方案，部署用 `firebase deploy --only functions`
+- 本機測試：`VITE_SITE=dailyten npm run dev`
+
 ## 成就
 
 - 23 個成就（`src/achievements.ts`），解鎖時跳出通知並給 XP（銅 20／銀 50／金 100／傳說 200）

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
+import { IS_DAILYTEN } from '../site';
+import { lineSignOut } from '../line';
 import { auth } from '../firebase';
 import { PICKABLE_AVATARS, ELDER_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, homeIconOfAvatar } from '../data';
 import { applyHomeIcon, type HomeIconId } from '../homeIcon';
@@ -76,7 +78,7 @@ export default function Awakening({ uid }: { uid: string }) {
                 <button className="btn primary block" onClick={() => setStep(1)}>接受</button>
               </>
             )}
-            <button className="btn ghost sm" onClick={() => signOut(auth)}>登出</button>
+            <button className="btn ghost sm" onClick={() => (IS_DAILYTEN ? lineSignOut() : signOut(auth))}>登出</button>
           </div>
         )}
 
