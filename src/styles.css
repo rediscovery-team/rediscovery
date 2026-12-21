@@ -479,3 +479,6 @@ html[data-theme='elder'] .toast { background: #1f1a17; font-size: 20px; padding:
 
 /* dailyten：LINE 登入按鈕（LINE 綠） */
 .btn.primary.line-btn, [data-theme="elder"] .btn.primary.line-btn, [data-theme="elder"] .btn.primary.line-btn:hover { background: #06C755; border-color: #06C755; color: #fff; box-shadow: none; }
+
+/* 「伸展（放鬆）」活動卡：相關影片連結 */
+.relax-link { display: inline-block; margin-top: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--accent, #c2410c); background: transparent; color: var(--accent, #c2410c); font-size: 15px; font-weight: 700; cursor: pointer; }

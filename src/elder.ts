@@ -70,3 +70,18 @@ export function greeting(now = new Date()): string {
   if (h < 18) return '下午好';
   return '晚安';
 }
+
+/** 「伸展（放鬆）」活動卡上的連結：跳到 教練 → 運動 最上面的放鬆影片 */
+export const RELAX_TITLE = '伸展（放鬆）';
+const OPEN_RELAX = 'openRelax';
+export function openRelaxVideos() {
+  try { sessionStorage.setItem(OPEN_RELAX, '1'); } catch { /* ignore */ }
+  window.dispatchEvent(new Event('open-relax'));
+}
+/** 教練頁打開時看一下要不要直接開運動頁；用完由 clearOpenRelax 清掉 */
+export function wantsOpenRelax(): boolean {
+  try { return sessionStorage.getItem(OPEN_RELAX) === '1'; } catch { return false; }
+}
+export function clearOpenRelax() {
+  try { sessionStorage.removeItem(OPEN_RELAX); } catch { /* ignore */ }
+}
