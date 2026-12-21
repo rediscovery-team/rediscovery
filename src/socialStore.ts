@@ -1,7 +1,7 @@
 // 好友、排行榜、動態牆的資料存取
 import { useEffect, useState } from 'react';
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc,
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc,
   updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -9,7 +9,7 @@ import { IS_DAILYTEN } from './site';
 import { levelInfo, rankOf, type Profile } from './game';
 import { jobOf } from './insights';
 import { seasonField, seasonId, seasonXp } from './season';
-import { monthMoves, movesField } from './moves';
+import { monthMoves, monthMovesBy, movesByField, movesField } from './moves';
 import { makeFriendCode } from './social';
 import { inboxRef } from './store';
 
@@ -58,6 +58,7 @@ export function publicOf(uid: string, p: Profile): Omit<PublicProfile, 'updatedA
     division: p.season?.division ?? 0,
     [seasonField(sid)]: sxp,
     [movesField(seasonId())]: monthMoves(p, seasonId()),
+    [movesByField(seasonId())]: monthMovesBy(p, seasonId()),
   };
 }
 
@@ -68,7 +69,8 @@ export async function syncPublic(uid: string, p: Profile) {
   const key = JSON.stringify(data);
   if (key === lastSynced) return;
   lastSynced = key;
-  await setDoc(pubRef(uid), { ...data, updatedAt: Date.now() });
+  // merge：保留以前月份的排行榜欄位（每月公布上個月結果要用）；拿掉的頭像外框要刪掉
+  await setDoc(pubRef(uid), { ...data, ...('frame' in data ? {} : { frame: deleteField() }), updatedAt: Date.now() }, { merge: true });
 }
 
 /** 第一次使用好友功能時給一組不重複的好友代碼 */

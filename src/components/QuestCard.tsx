@@ -2,7 +2,7 @@ import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, weekKey, type DayEntry, 
 import { fmt } from '../data';
 import { useRef, useState, type TouchEvent } from 'react';
 import QuestArt from './QuestArt';
-import { RELAX_TITLE, isElder, openRelaxVideos } from '../elder';
+import { CHALLENGE_TITLE, RELAX_TITLE, isElder, openRelaxVideos } from '../elder';
 
 const OPEN = -150; // 左滑後停住的位置（露出「部分完成／跳過」）
 const DONE = 90; // 右滑超過這個距離就完成
@@ -104,6 +104,15 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
               onTouchStart={(e) => e.stopPropagation()}
             >
               ▶ 相關影片可參考這裡
+            </button>
+          )}
+          {quest.title === CHALLENGE_TITLE && (
+            <button
+              type="button" className="relax-link"
+              onClick={(e) => { e.stopPropagation(); openRelaxVideos('challenge'); }}
+              onTouchStart={(e) => e.stopPropagation()}
+            >
+              ▶ 看本週挑戰影片
             </button>
           )}
           <div className="quest-meta">

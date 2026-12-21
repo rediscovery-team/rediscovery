@@ -42,10 +42,11 @@ export default function ElderExercise({ onBack }: { uid?: string; quests?: unkno
         ))}
       </section>
 
-      <section className="sys stack">
+      <section className="sys stack" id="challenge" style={{ scrollMarginTop: 12 }}>
         <div className="sys-title">本週挑戰</div>
         <div className="small muted">第 {week} 週／共 {CHALLENGE_WEEKS} 週・{Number(next.slice(5, 7))} 月 {Number(next.slice(8, 10))} 日（週一）換新的影片</div>
         <VideoCard v={challenge} onPlay={() => setPlaying(challenge)} />
+        <div className="small" style={{ fontWeight: 700 }}>跟著做完，回到「今天」把「本週挑戰」打勾，運動排行榜加 1 分（一天最多 1 分）</div>
         <div className="small muted">{SAFETY}</div>
       </section>
 

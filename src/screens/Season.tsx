@@ -2,13 +2,12 @@ import { isElder } from '../elder';
 import { useState } from 'react';
 import type { Profile, Quest } from '../game';
 import { DIVISIONS, PROMOTE_AT, KEEP_AT, seasonDaysLeft, seasonField, seasonId, seasonLabel, seasonXp, toPromote } from '../season';
-import { useFriendIds, useLeaderboard, useMovesBoard, usePublicMany, type PublicProfile } from '../socialStore';
-import { MOVES_START, monthMoves, movesField } from '../moves';
+import { useLeaderboard, useMovesBoard, type PublicProfile } from '../socialStore';
+import { MOVES_START, MOVE_KINDS, MOVE_KIND_LABEL, monthMoves, monthMovesBy, movesByField, movesField, prevMonth, type MovesBy } from '../moves';
+import { IS_DAILYTEN } from '../site';
 import { prizesFor } from '../prizes';
 import { Avatar } from '../components/ui';
 import Achievements from './Achievements';
-
-type Board = 'friends' | 'division' | 'all';
 
 export default function Season({ uid, profile, quests }: { uid: string; profile: Profile; quests: Quest[] }) {
   const [view, setView] = useState<'season' | 'achieve'>('season');
@@ -39,26 +38,10 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
   const d = DIVISIONS[div];
   const elder = isElder();
   const unit = elder ? '活力值' : 'XP';
-  // 長輩版沒有好友分頁，預設看全部
-  const [board, setBoard] = useState<Board>(elder ? 'all' : 'friends');
   const all = useLeaderboard(sid);
-  const friendIds = useFriendIds(uid) ?? [];
-  const friends = usePublicMany(friendIds);
-  const field = seasonField(sid);
-  const scoreOf = (p: PublicProfile) => (p.seasonId === sid ? p[field as `season_${string}`] ?? p.seasonXp ?? 0 : 0);
   const blocked = new Set(profile.blocked ?? []);
-
-  let rows: PublicProfile[] = [];
-  if (all) {
-    if (board === 'all') rows = all;
-    else if (board === 'division') rows = all.filter((p) => (p.division ?? 0) === div);
-    else {
-      const mine = all.find((p) => p.uid === uid);
-      rows = [...friends, ...(mine ? [mine] : [])];
-      rows.sort((a, b) => scoreOf(b) - scoreOf(a));
-    }
-  }
-  rows = rows.filter((p) => !blocked.has(p.uid));
+  // 夥伴名單：不排名，依名字排
+  const partners = (all ?? []).filter((p) => !blocked.has(p.uid)).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
   const goal = Number.isFinite(PROMOTE_AT[div]) ? PROMOTE_AT[div] : Math.max(xp, KEEP_AT[div]) || 1;
 
   return (
@@ -84,36 +67,24 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
         <div className="small muted">每月 1 日結算：拿到該組別的頭像外框，晉級再送一張桌布。</div>
       </section>
 
+      {/* KJ 2026-12-21：一季（1 個月）的總活力值不排名次，改成大家的名單「夥伴們」 */}
       <section className="sys">
-        <div className="row between">
-          <div className="sys-title" style={{ marginBottom: 0 }}>排行榜</div>
-          <div className="seg" style={{ width: 190 }}>
-            {((elder ? ['division', 'all'] : ['friends', 'division', 'all']) as Board[]).map((b) => (
-              <button key={b} className={board === b ? 'on' : ''} onClick={() => setBoard(b)}>
-                {b === 'friends' ? '好友' : b === 'division' ? '同組' : '全部'}
-              </button>
+        <div className="sys-title">{IS_DAILYTEN ? 'Dailyten' : '健運動'} 夥伴們</div>
+        {!all ? (
+          <div className="empty">讀取中…</div>
+        ) : partners.length === 0 ? (
+          <div className="empty">這一季還沒有夥伴，邀朋友一起來運動！</div>
+        ) : (
+          <div className="partners">
+            {partners.map((p) => (
+              <div key={p.uid} className={`partner ${p.uid === uid ? 'me' : ''}`}>
+                <Avatar id={p.avatar} size="sm" frame={p.frame} />
+                <div className="ellipsis" style={{ fontWeight: 700 }}>{p.name}{p.uid === uid ? '（你）' : ''}</div>
+                <div className="small muted">等級 {p.level}</div>
+              </div>
             ))}
           </div>
-        </div>
-        <div style={{ marginTop: 10 }}>
-          {!all ? (
-            <div className="empty">讀取中…</div>
-          ) : rows.length === 0 ? (
-            <div className="empty">{board === 'friends' ? '還沒有好友。到「好友」分頁加朋友一起比賽！' : '這一季還沒有人上榜。'}</div>
-          ) : (
-            rows.map((p, i) => (
-              <div key={p.uid} className={`list-row ${p.uid === uid ? 'me' : ''}`}>
-                <span className={`rank-no ${i < 3 ? 'top' : ''}`}>{i + 1}</span>
-                <Avatar id={p.avatar} size="xs" frame={p.frame} />
-                <div className="grow">
-                  <div className="ellipsis" style={{ fontWeight: 700 }}>{p.name}{p.uid === uid ? '（你）' : ''}</div>
-                  <div className="small muted">{elder ? `等級 ${p.level}` : `Lv.${p.level}・${p.job}`}・<span style={{ color: DIVISIONS[p.division ?? 0].color }}>{DIVISIONS[p.division ?? 0].name}</span></div>
-                </div>
-                <span className="num" style={{ fontWeight: 800 }}>{scoreOf(p).toLocaleString()}</span>
-              </div>
-            ))
-          )}
-        </div>
+        )}
       </section>
     </>
   );
@@ -121,26 +92,77 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 
-/** 每月運動・伸展排行榜：完成「運動」或「伸展（放鬆）」一次算 1 次，前三名有獎品 */
+const byOf = (p: PublicProfile, month: string): MovesBy => {
+  const v = (p as unknown as Record<string, Partial<MovesBy> | undefined>)[movesByField(month)];
+  return { ex: v?.ex ?? 0, relax: v?.relax ?? 0, ch: v?.ch ?? 0 };
+};
+const countOf = (p: PublicProfile, month: string) => ((p as unknown as Record<string, number>)[movesField(month)] ?? 0);
+
+/** 大家一起完成的運動、放鬆、週挑戰總次數 */
+function Totals({ rows, month, label }: { rows: PublicProfile[]; month: string; label: string }) {
+  const sum: MovesBy = { ex: 0, relax: 0, ch: 0 };
+  for (const p of rows) { const b = byOf(p, month); for (const k of MOVE_KINDS) sum[k] += b[k]; }
+  return (
+    <div className="moves-totals">
+      <div className="small muted">{label}</div>
+      <div className="row" style={{ gap: 8 }}>
+        {MOVE_KINDS.map((k) => (
+          <div key={k} className="moves-total">
+            <div className="num">{sum[k].toLocaleString()}</div>
+            <div className="small">{MOVE_KIND_LABEL[k]}（次）</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 上個月的結果：前三名＋大家的總次數（KJ 2026-12-21：每月公布） */
+function LastMonth({ month, blocked }: { month: string; blocked: Set<string> }) {
+  const all = useMovesBoard(month);
+  if (!all || all.length === 0) return null;
+  const rows = all.filter((p) => !blocked.has(p.uid));
+  const m = Number(month.slice(5));
+  return (
+    <section className="sys stack moves-board">
+      <div className="sys-title">📣 {m} 月運動排行榜結果</div>
+      <Totals rows={rows} month={month} label={`${m} 月大家一起完成`} />
+      <div>
+        {rows.slice(0, 3).map((p, i) => (
+          <div key={p.uid} className="list-row">
+            <span className="rank-no top">{MEDAL[i]}</span>
+            <Avatar id={p.avatar} size="xs" frame={p.frame} />
+            <div className="grow ellipsis" style={{ fontWeight: 700 }}>{p.name}</div>
+            <span className="num" style={{ fontWeight: 800 }}>{countOf(p, month)} 分</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 每月運動排行榜：運動、伸展（放鬆）、本週挑戰各一天最多 1 分，前三名有獎品 */
 function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
   // 還沒開始（2027/1/1 前）：先預告 1 月的排行榜
   const soon = seasonId() < MOVES_START;
   const month = soon ? MOVES_START : seasonId();
-  const field = movesField(month);
+  const last = prevMonth(month);
   const all = useMovesBoard(month);
   const blocked = new Set(profile.blocked ?? []);
   const rows = (all ?? []).filter((p) => !blocked.has(p.uid));
-  const countOf = (p: PublicProfile) => ((p as unknown as Record<string, number>)[field] ?? 0);
   const mine = monthMoves(profile, month);
+  const mineBy = monthMovesBy(profile, month);
   const myRank = rows.findIndex((p) => p.uid === uid);
   const prizes = prizesFor(month);
   const m = Number(month.slice(5));
 
   return (
+    <>
+    {!soon && last >= MOVES_START && <LastMonth month={last} blocked={blocked} />}
     <section className="sys stack moves-board">
       <div className="sys-title">{m} 月運動排行榜{soon ? '（敬請期待）' : ''}</div>
       <div className="small muted">
-        {soon ? `${month.slice(0, 4)} 年 ${m} 月 1 日到 ${m} 月 31 日計分：` : ''}每完成一次「運動」或「伸展（放鬆）」就算 1 次。每月月底結算，前三名有獎品！
+        {soon ? `${month.slice(0, 4)} 年 ${m} 月 1 日到 ${m} 月 31 日計分：` : ''}「運動」「伸展（放鬆）」「本週挑戰」打勾各算 1 分，每一項一天最多 1 分。每月月底結算，前三名有獎品！
       </div>
       <div className="prize-row">
         {[1, 2, 3].map((place) => {
@@ -156,10 +178,14 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
       </div>
 {!soon && (
         <>
-      <div className="row between moves-me">
-        <span>我這個月</span>
-        <b><span className="num">{mine}</span> 次{myRank >= 0 ? `・第 ${myRank + 1} 名` : ''}</b>
+      <div className="moves-me">
+        <div className="row between">
+          <span>我這個月</span>
+          <b><span className="num">{mine}</span> 分{myRank >= 0 ? `・第 ${myRank + 1} 名` : ''}</b>
+        </div>
+        <div className="small muted">{MOVE_KINDS.map((k) => `${MOVE_KIND_LABEL[k]} ${mineBy[k]} 次`).join('・')}</div>
       </div>
+      {all && rows.length > 0 && <Totals rows={rows} month={month} label="這個月大家一起完成" />}
       <div>
         {!all ? (
           <div className="empty">讀取中…</div>
@@ -171,7 +197,7 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
               <span className={`rank-no ${i < 3 ? 'top' : ''}`}>{i < 3 ? MEDAL[i] : i + 1}</span>
               <Avatar id={p.avatar} size="xs" frame={p.frame} />
               <div className="grow ellipsis" style={{ fontWeight: 700 }}>{p.name}{p.uid === uid ? '（你）' : ''}</div>
-              <span className="num" style={{ fontWeight: 800 }}>{countOf(p)} 次</span>
+              <span className="num" style={{ fontWeight: 800 }}>{countOf(p, month)} 分</span>
             </div>
           ))
         )}
@@ -179,5 +205,6 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
         </>
       )}
     </section>
+    </>
   );
 }
