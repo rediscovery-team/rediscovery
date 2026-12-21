@@ -5,6 +5,7 @@ import {
   updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { IS_DAILYTEN } from './site';
 import { levelInfo, rankOf, type Profile } from './game';
 import { jobOf } from './insights';
 import { seasonField, seasonId, seasonXp } from './season';
@@ -159,12 +160,20 @@ export async function poke(uid: string, me: Profile, fid: string, today: string)
 
 // ---------- 排行榜 ----------
 
+/** 排行榜分站：dailyten 只排 LINE 登入的人，rediscovery 只排 Google／Email 登入的人（uid 開頭 line: 是 LINE） */
+export function sameSite(uid: string | undefined): boolean {
+  const isLine = !!uid && uid.startsWith('line:');
+  return IS_DAILYTEN ? isLine : !isLine;
+}
+const BOARD_FETCH = 300;
+const BOARD_SIZE = 100;
+
 export function useLeaderboard(sid: string) {
   const [list, setList] = useState<PublicProfile[] | null>(null);
   useEffect(
     () =>
-      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(seasonField(sid), 'desc'), limit(100)), (s) =>
-        setList(s.docs.map((d) => d.data() as PublicProfile)),
+      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(seasonField(sid), 'desc'), limit(BOARD_FETCH)), (s) =>
+        setList(s.docs.map((d) => d.data() as PublicProfile).filter((p) => sameSite(p.uid)).slice(0, BOARD_SIZE)),
       () => setList([])),
     [sid],
   );
@@ -176,8 +185,10 @@ export function useMovesBoard(month: string) {
   const [list, setList] = useState<PublicProfile[] | null>(null);
   useEffect(
     () =>
-      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(movesField(month), 'desc'), limit(100)), (s) =>
-        setList(s.docs.map((d) => d.data() as PublicProfile).filter((p) => ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0)),
+      onSnapshot(query(collection(db, 'publicProfiles'), orderBy(movesField(month), 'desc'), limit(BOARD_FETCH)), (s) =>
+        setList(s.docs.map((d) => d.data() as PublicProfile)
+          .filter((p) => sameSite(p.uid) && ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0)
+          .slice(0, BOARD_SIZE)),
       () => setList([])),
     [month],
   );

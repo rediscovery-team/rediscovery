@@ -250,3 +250,4 @@
 | 2026-12-21 | KJ | 3.8 開始：新網址 dailyten.web.app（內容同 rediscovery、長輩版），改用 LINE MINI App 登入；Hosting 網站已建立，等 Blaze 與 LINE 頻道設定 |
 | 2026-12-21 | KJ | 3.8：LINE Developers 建立 provider「健運動」與 LINE MINI App 頻道，Endpoint 設為 dailyten.web.app，程式填入 LIFF ID |
 | 2026-12-21 | KJ | 3.8 完成：Firebase 升級 Blaze、部署 lineLogin、LINE 登入實測成功 |
+| 2026-12-21 | KJ | 排行榜分站：dailyten 只排 LINE 登入的人，rediscovery 只排 Google／Email 登入的人 |
