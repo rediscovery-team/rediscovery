@@ -57,3 +57,28 @@ export async function lineSignOut() {
   }
   await signOut(auth);
 }
+
+// ---------- 官方帳號按鈕記分：第一次要綁定（src/server/lineOa.ts） ----------
+const OA_LINK = 'oaLink';
+
+/** 從網址拿綁定碼（?link=…；從 MINI App 打開時會包在 liff.state 裡），先記起來，登入後再用 */
+export function captureOaLink() {
+  try {
+    const p = new URLSearchParams(location.search);
+    let token = p.get('link');
+    const state = p.get('liff.state');
+    if (!token && state) token = new URLSearchParams(state.slice(state.indexOf('?') + 1)).get('link');
+    if (token && /^[a-f0-9]{32}$/.test(token)) sessionStorage.setItem(OA_LINK, token);
+  } catch { /* ignore */ }
+}
+
+/** 登入後：有綁定碼就配對官方帳號。回傳 null 表示沒有要綁定的 */
+export async function linkOaIfPending(): Promise<{ ok: boolean; recorded?: boolean } | null> {
+  let token: string | null = null;
+  try { token = sessionStorage.getItem(OA_LINK); } catch { /* ignore */ }
+  if (!token) return null;
+  const call = httpsCallable<{ token: string }, { ok: boolean; recorded?: boolean }>(getFunctions(app, 'asia-east1'), 'linkLineOa');
+  const { data } = await call({ token });
+  try { sessionStorage.removeItem(OA_LINK); } catch { /* ignore */ }
+  return data;
+}

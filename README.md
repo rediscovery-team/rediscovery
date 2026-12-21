@@ -179,5 +179,6 @@ reports/{id}                檢舉（只能新增）
 - 2026-12-21（KJ）：分鐘類活動（例如放鬆 5 分鐘）一次加減 1 分鐘，不會出現 0.25、0.5 分鐘；喝水說明加上「一杯為 300ml」；蛋豆魚肉不用選幾份，吃到 2 份就打勾（舊帳號打開時自動更新）
 - 2026-12-21（KJ）：新增固定活動「本週挑戰」（卡片上「看本週挑戰影片」直接跳到教練／運動頁的本週挑戰）；運動、放鬆、本週挑戰打勾各算 1 分，每一項一天最多 1 分；名稱有「挑戰」的活動也不能自己加
 - 每月公布：上個月的前三名，和大家一起完成的運動、放鬆、週挑戰總次數（公開資料欄位 `movesBy_YYYYMM`；`publicProfiles` 改成 merge 寫入，以前月份的欄位會留著）；這個月的排行榜上方也看得到目前的總次數
+- LINE 官方帳號按鈕記分（2026-12-21）：官方帳號「健運動健康計劃」的 Webhook 指到 Cloud Function `lineOaWebhook`（functions/index.js，邏輯在 `src/server/lineOa.ts`，`npm run build:functions` 打包成 functions/lib/lineOa.js，改了 src 要重新打包再部署）。每個事件先原封不動轉給原本的 Make.com 情境，再把「我做完一次「運動」了」「我做完一次「拉伸」了」記成今天的運動／放鬆完成（和 App 打勾同一份紀錄，一天一項最多 1 分）。官方帳號和 dailyten 在不同 provider，第一次按會收到綁定連結（`lineLinkTokens`），用 LINE 登入 dailyten 後呼叫 `linkLineOa` 配對（`lineOaLinks/{官方帳號 userId}`）。Secret：`LINE_OA_SECRET`（Channel secret）、`LINE_OA_FORWARD_URL`（Make 網址）
 - 排行榜快取（2026-12-21，省資料庫讀取）：GitHub Actions `Leaderboards` 每 30 分鐘執行 `scripts/build-boards.ts`，只讀上次之後有更新的公開資料（一天完整重讀一次），算好存到 `leaderboards/dailyten`、`leaderboards/rediscovery`；App 只讀這一份文件。每月最後一天 23:00–24:00（月結算前 1 小時）改成即時；快取還沒有這個月的資料時也會自動改即時。自己的分數（「我這個月」）一直是即時的
 - 賽季（一季＝1 個月）的總活力值不再排名：「我的」頁下方改成「Dailyten 夥伴們」（rediscovery 顯示「健運動 夥伴們」），只列頭像、名字、等級

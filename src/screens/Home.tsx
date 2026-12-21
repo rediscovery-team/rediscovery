@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { IS_DAILYTEN } from '../site';
-import { lineSignOut } from '../line';
+import { lineSignOut, linkOaIfPending } from '../line';
 import { auth } from '../firebase';
 import {
   CHALLENGE_DAYS, addDays, dayNumber, liveDayStreak, todayKey, type DayEntry, type Profile, type Quest,
@@ -162,6 +162,13 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       .catch(() => {});
   }, [uid, instant, quests.length]);
   const [toast, setToast] = useState('');
+  // 從官方帳號的綁定連結進來：配對帳號，之後在 LINE 按「運動紀錄」「拉伸紀錄」就會記分
+  useEffect(() => {
+    if (!IS_DAILYTEN) return;
+    linkOaIfPending()
+      .then((r) => { if (r) setToast(r.ok ? (r.recorded ? '綁定好了，今天的分數也記上了！' : '綁定好了！') : '綁定連結已經用過或過期了'); })
+      .catch(() => setToast('綁定失敗，請再按一次官方帳號的按鈕'));
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 2200);
