@@ -35,9 +35,10 @@ export function applyElderLabels(on: boolean) {
 /** 長輩的活動清單（取代年輕人版的跑步、伏地挺身、深度工作） */
 export const ELDER_TEMPLATES: QuestTemplate[] = [
   // KJ 2026-12-15 定案：6 項
-  // KJ 2026-12-21：運動、放鬆只要打勾（不用填分鐘），打勾＝運動超過 10 分鐘／放鬆超過 5 分鐘；不能自己另外新增或刪除
-  { key: 'e-exercise', title: '運動', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打勾就代表運動超過 10 分鐘・散步、健康操、坐站、單腳站（扶椅背）都算，頭暈胸悶就先停' },
-  { key: 'e-relax', title: '伸展（放鬆）', fixed: true, attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打勾就代表放鬆超過 5 分鐘・轉轉脖子、聳聳肩，手腳慢慢拉開，配合深呼吸' },
+  // KJ 2026-12-21（後來改回）：運動、放鬆又可以按 ➕ 記錄做了幾分鐘；做滿 10／5 分鐘算完成，
+  // 排行榜一天最多各 1 分（做再久也一樣）；不能自己另外新增或刪除
+  { key: 'e-exercise', title: '運動', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: 10, unit: '分鐘', note: '散步、健康操、坐站、單腳站（扶椅背）都算・動作放慢，頭暈胸悶就先停' },
+  { key: 'e-relax', title: '伸展（放鬆）', fixed: true, attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: 5, unit: '分鐘', note: '轉轉脖子、聳聳肩，手腳慢慢拉開，配合深呼吸・不痛就好，不要勉強' },
   // KJ 2026-12-21：本週挑戰（跟著每週的挑戰影片做完就打勾），一樣算運動排行榜，一天最多 1 分
   { key: 'e-challenge', title: '本週挑戰', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '跟著本週挑戰影片做完一次就打勾・每週一換新的影片' },
   { key: 'e-water', title: '喝水', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 8, unit: '杯', note: '一天 6–8 杯' },
