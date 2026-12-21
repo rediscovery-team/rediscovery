@@ -1,0 +1,36 @@
+name: Leaderboards
+
+# 每 30 分鐘把排行榜算好存起來（src/boards.ts、scripts/build-boards.ts），App 只讀一份文件，省資料庫讀取。
+# 每月最後一天 23:00–24:00（台北）App 會改成即時讀，不靠這個排程。
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: '完整重讀所有公開資料'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leaderboards
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Build leaderboards
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FULL: ${{ github.event.inputs.full == 'true' && '1' || '' }}
+        run: node --experimental-strip-types --no-warnings scripts/build-boards.ts
