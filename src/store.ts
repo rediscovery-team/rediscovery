@@ -144,7 +144,10 @@ export async function ensureFixedQuests(uid: string, fixed: QuestTemplate[]) {
     const same = all.filter((q) => q.title === t.title);
     const hit = same.find((q) => q.active) ?? same[0];
     if (!hit) await addQuest(uid, t, -fixed.length + i);
-    else if (!hit.fixed || !hit.active) await updateDoc(doc(questsRef(uid), hit.id), { fixed: true, active: true });
+    else if (!hit.fixed || !hit.active || hit.target !== t.target || (hit.unit ?? '') !== t.unit || (hit.note ?? '') !== (t.note ?? '')) {
+      // 也把舊的設定同步成最新的（例如 2026-12-21 起運動、放鬆改成只要打勾）
+      await updateDoc(doc(questsRef(uid), hit.id), { fixed: true, active: true, target: t.target, unit: t.unit, note: t.note ?? '' });
+    }
   }
 }
 

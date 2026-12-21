@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isMoveQuest, movesDone, monthMoves, nextMoves, movesField } from '../src/moves.ts';
+import { isMoveQuest, movesDone, reservedTitle, monthMoves, nextMoves, movesField } from '../src/moves.ts';
 
 test('運動、伸展（放鬆）算數，喝水不算', () => {
   assert.ok(isMoveQuest({ title: '運動' }));
@@ -9,8 +9,16 @@ test('運動、伸展（放鬆）算數，喝水不算', () => {
 });
 
 test('只算完成的運動活動', () => {
-  const qs = [{ id: 'a', title: '運動' }, { id: 'b', title: '伸展（放鬆）' }, { id: 'c', title: '喝水' }];
+  const qs = [{ id: 'a', title: '運動', fixed: true }, { id: 'b', title: '伸展（放鬆）', fixed: true }, { id: 'c', title: '喝水' }];
   assert.equal(movesDone(qs, { a: { status: 'done' }, b: { status: 'partial' }, c: { status: 'done' } }), 1);
+});
+
+test('自己另外加的「運動」不算排行榜', () => {
+  const qs = [{ id: 'a', title: '運動', fixed: true }, { id: 'x', title: '運動' }, { id: 'y', title: '放鬆一下' }];
+  assert.equal(movesDone(qs, { a: { status: 'done' }, x: { status: 'done' }, y: { status: 'done' } }), 1);
+  assert.ok(reservedTitle('晚上運動'));
+  assert.ok(reservedTitle('放鬆'));
+  assert.ok(!reservedTitle('喝水'));
 });
 
 test('打勾加 1、取消減 1、換月歸零、不重複算', () => {

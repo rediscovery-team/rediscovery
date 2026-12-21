@@ -35,8 +35,9 @@ export function applyElderLabels(on: boolean) {
 /** 長輩的活動清單（取代年輕人版的跑步、伏地挺身、深度工作） */
 export const ELDER_TEMPLATES: QuestTemplate[] = [
   // KJ 2026-12-15 定案：6 項
-  { key: 'e-exercise', title: '運動', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: 10, unit: '分鐘', note: '散步、健康操、坐站、單腳站（扶椅背）都算・動作放慢，頭暈胸悶就先停' },
-  { key: 'e-relax', title: '伸展（放鬆）', fixed: true, attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: 5, unit: '分鐘', note: '轉轉脖子、聳聳肩，手腳慢慢拉開，配合深呼吸・不痛就好，不要勉強' },
+  // KJ 2026-12-21：運動、放鬆只要打勾（不用填分鐘），打勾＝運動超過 10 分鐘／放鬆超過 5 分鐘；不能自己另外新增或刪除
+  { key: 'e-exercise', title: '運動', fixed: true, attr: 'str', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打勾就代表運動超過 10 分鐘・散步、健康操、坐站、單腳站（扶椅背）都算，頭暈胸悶就先停' },
+  { key: 'e-relax', title: '伸展（放鬆）', fixed: true, attr: 'con', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '', note: '打勾就代表放鬆超過 5 分鐘・轉轉脖子、聳聳肩，手腳慢慢拉開，配合深呼吸' },
   { key: 'e-water', title: '喝水', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 8, unit: '杯', note: '一天 6–8 杯' },
   { key: 'e-protein', title: '蛋豆魚肉', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: 2, unit: '份', note: '一天 2 份，肌肉才有力' },
   { key: 'e-brain', title: '動腦', attr: 'int', difficulty: 'easy', freqPerWeek: 7, target: 15, unit: '分鐘', note: '看報、下棋、唱歌、麻將都算' },
