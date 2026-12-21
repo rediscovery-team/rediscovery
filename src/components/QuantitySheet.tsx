@@ -13,8 +13,8 @@ interface Props {
 
 export default function QuantitySheet({ quest, current, onClose, onSave }: Props) {
   const target = quest.target ?? 1;
-  const step = stepFor(quest.target);
-  const remaining = Math.max(step, target - current);
+  const step = stepFor(quest.target, quest.unit);
+  const remaining = Math.max(step, step === 1 ? Math.ceil(target - current) : target - current);
   const [amount, setAmount] = useState(remaining);
   const total = Math.round((current + amount) * 100) / 100;
 

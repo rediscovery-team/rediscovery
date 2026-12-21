@@ -56,3 +56,10 @@ test('24:00 結算：打勾時已經加過的經驗值不重複加，也不扣�
   assert.equal(r.dayDoc.entries.b.status, 'skipped');
   assert.equal(r.questPatches.find((p) => p.id === 'a')!.patch.streak, 1);
 });
+
+test('分鐘一次加減 1 分鐘，不會出現 0.25 分鐘', async () => {
+  const { stepFor } = await import('../src/data.ts');
+  assert.equal(stepFor(5, '分鐘'), 1);
+  assert.equal(stepFor(10, '分鐘'), 1);
+  assert.equal(stepFor(2, '份'), 0.25);
+});

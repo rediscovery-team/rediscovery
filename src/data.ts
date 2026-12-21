@@ -85,9 +85,10 @@ export const AWAKENING_QUESTIONS: { attr: Attr; q: string; options: [string, str
 ];
 
 /** 依數量給 +/- 的間距 */
-export function stepFor(target: number | null): number {
+export function stepFor(target: number | null, unit = ''): number {
   if (!target) return 1;
-  if (target <= 5) return 0.25;
+  // 分鐘一次加減 1 分鐘，不要出現 0.25 分鐘（KJ 2026-12-21）
+  if (target <= 5 && unit !== '分鐘') return 0.25;
   if (target <= 30) return 1;
   return 5;
 }
