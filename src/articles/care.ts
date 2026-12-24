@@ -64,6 +64,7 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-netherlands-buurtzorg',
+    draft: true, // KJ：2026-12-30（三）上架
     category: 'care',
     audio: { src: '/audio/care-netherlands-buurtzorg.mp3', voice: 'AI 配音・約 1 分半' },
     title: '荷蘭 Buurtzorg：一群護理師，把照顧還給鄰里',
