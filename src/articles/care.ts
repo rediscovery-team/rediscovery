@@ -36,8 +36,8 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-denmark-reablement',
-    draft: true, // 待 KJ 審稿
     category: 'care',
+    audio: { src: '/audio/care-denmark-reablement.mp3', voice: 'AI 配音・約 1 分半' },
     title: '丹麥：先教你自己來，再決定要不要幫你',
     summary: '丹麥小鎮 Fredericia 的「再能訓練」，讓近一半長輩重新自己生活。',
     minutes: 4,
@@ -45,7 +45,7 @@ export const CARE_ARTICLES: Article[] = [
     body: [
       NOTE,
       '## 艾娜奶奶的申請單',
-      '八十二歲的艾娜奶奶住在丹麥的 Fredericia。髖關節手術後，她向市政府申請居家服務，希望每天有人來幫她洗澡、煮飯。',
+      '八十二歲的艾娜奶奶住在丹麥的小鎮 Fredericia（腓特烈西亞）。髖關節手術後，她向市政府申請居家服務，希望每天有人來幫她洗澡、煮飯。',
       '來的人不是幫她洗澡，而是一位職能治療師和一位訓練員。他們問她：「妳最想自己做回來的是什麼？」艾娜說：「我想自己去超市買麵包。」',
       '## 六到八週的「生活訓練」',
       '接下來六到八週，訓練員每天陪她練：從床上起身、在浴室扶著把手站穩、拿著購物袋走到巷口。不是替她做，而是站在旁邊，讓她自己做。',
@@ -64,8 +64,9 @@ export const CARE_ARTICLES: Article[] = [
   },
   {
     id: 'care-netherlands-buurtzorg',
-    draft: true, // 待 KJ 審稿
+    draft: true, // KJ：2026-12-30（三）上架
     category: 'care',
+    audio: { src: '/audio/care-netherlands-buurtzorg.mp3', voice: 'AI 配音・約 1 分半' },
     title: '荷蘭 Buurtzorg：一群護理師，把照顧還給鄰里',
     summary: '沒有主管、最多 12 人的小團隊，讓護理師有時間坐下來喝杯咖啡。',
     minutes: 4,
