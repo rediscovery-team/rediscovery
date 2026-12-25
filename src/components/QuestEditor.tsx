@@ -27,8 +27,8 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
   async function save() {
-    if (!d.title.trim()) return setError('請輸入任務名稱');
-    if (!quest?.fixed && reservedTitle(d.title)) return setError('「運動」「伸展（放鬆）」是每天固定的活動，已經在清單裡了，不能另外再加');
+    if (!d.title.trim()) return setError(isElder() ? '請寫活動名稱' : '請輸入任務名稱');
+    if (!quest?.fixed && reservedTitle(d.title)) return setError('「運動」「伸展（放鬆）」「本週挑戰」是每天固定的活動，已經在清單裡了，不能另外再加');
     if (d.target !== null && !(d.target > 0)) return setError('目標數量要大於 0');
     setBusy(true);
     try {
@@ -63,11 +63,11 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
           <input id="qt" className="input" maxLength={60} value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={isElder() ? '例如：散步' : '例如：跑步'} />
         </div>
         <div className="field">
-          <label htmlFor="qn">備註（選填）</label>
+          <label htmlFor="qn">{isElder() ? '提醒自己的話（可以不填）' : '備註（選填）'}</label>
           <input id="qn" className="input" maxLength={60} value={d.note ?? ''} onChange={(e) => set('note', e.target.value)} />
         </div>
         <div className="field">
-          <label>提升屬性</label>
+          <label>{isElder() ? '這個活動對哪方面好' : '提升屬性'}</label>
           <div className="seg">
             {ATTRS.map((a: Attr) => (
               <button key={a} type="button" className={d.attr === a ? 'on' : ''} onClick={() => set('attr', a)}>
@@ -87,11 +87,11 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
           </div>
         </div>
         <div className="field">
-          <label>每週目標次數：{d.freqPerWeek === 7 ? '每天' : `${d.freqPerWeek} 次`}</label>
+          <label>{isElder() ? '一週做幾次' : '每週目標次數'}：{d.freqPerWeek === 7 ? '每天' : `${d.freqPerWeek} 次`}</label>
           <input type="range" min={1} max={7} value={d.freqPerWeek} onChange={(e) => set('freqPerWeek', Number(e.target.value))} />
         </div>
         <div className="field">
-          <label>數量目標（選填，例如 3 公里）</label>
+          <label>{isElder() ? '每次做多少（可以不填，例如 15 分鐘）' : '數量目標（選填，例如 3 公里）'}</label>
           <div className="row">
             <input
               className="input" type="number" inputMode="decimal" min={0} step="any" placeholder="數量"
@@ -112,7 +112,7 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
               onClose();
             }}
           >
-            移除任務
+            {isElder() ? '拿掉這個活動' : '移除任務'}
           </button>
         )}
       </div>

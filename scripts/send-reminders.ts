@@ -106,10 +106,11 @@ async function main() {
       total: questSnap.size,
       done,
       streak: liveDayStreak(profile, today),
+      elder,
       settledYesterday: !y || y.settled || Object.keys(y.entries ?? {}).length === 0 || today <= profile.challengeStart,
     });
-    const title = TEST ? '[系統] 推播測試' : msg.title;
-    const body = TEST ? `伺服器推播成功！${msg.body}` : msg.body;
+    const title = TEST ? '測試通知' : msg.title;
+    const body = TEST ? `通知設定成功！${msg.body}` : msg.body;
     const ok = await send(title, body, 'daily-reminder');
     if (!TEST && ok > 0) await userRef.update({ lastReminder: slot.date });
   }

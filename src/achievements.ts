@@ -99,3 +99,36 @@ export function newlyUnlocked(profile: Profile, f: Facts): Achievement[] {
 export function achievementXp(list: Achievement[]): number {
   return list.reduce((s, a) => s + TIER[a.tier].xp, 0);
 }
+
+// ---------- 長輩版的成就（WBS 2.15） ----------
+
+/** 長輩版換成白話的名稱與條件；達成條件、徽章顏色、活力值都不變 */
+export const ELDER_ACHIEVEMENT_TEXT: Record<string, Partial<Pick<Achievement, 'title' | 'desc' | 'glyph'>>> = {
+  'tour': { title: '看過說明', desc: '看完使用說明' },
+  'first-settle': { title: '第一天', desc: '完成第一天的紀錄', glyph: '一' },
+  'first-clear': { title: '全部做完', desc: '一天內做完所有活動', glyph: '全' },
+  'clear-10': { title: '十天全做完', desc: '累積 10 天把活動全部做完', glyph: '十' },
+  'settle-30': { title: '滿一個月', desc: '累積記錄 30 天', glyph: '月' },
+  'settle-66': { title: '滿 66 天', desc: '累積記錄 66 天', glyph: '滿' },
+  'streak-3': { title: '連續 3 天', desc: '連續 3 天都有做活動', glyph: '3' },
+  'streak-7': { title: '連續一週', desc: '連續 7 天都有做活動' },
+  'streak-21': { title: '變成習慣', desc: '連續 21 天都有做活動', glyph: '慣' },
+  'streak-66': { title: '天天都做到', desc: '連續 66 天都有做活動', glyph: '天' },
+  'level-5': { title: '等級 5', desc: '升到等級 5', glyph: '5' },
+  'level-10': { title: '等級 10', desc: '升到等級 10', glyph: '10' },
+  'level-20': { title: '等級 20', desc: '升到等級 20', glyph: '20' },
+  'stat-30': { title: '拿手的一項', desc: '五力中有一項達到 30', glyph: '長' },
+  'balanced-20': { title: '樣樣都顧到', desc: '五力每一項都達到 20', glyph: '均' },
+  'quest-7': { title: '做出心得', desc: '同一個活動連續做 7 次', glyph: '七' },
+  'quest-30': { title: '習慣成自然', desc: '同一個活動連續做 30 次', glyph: '自' },
+};
+
+export function achievementText(a: Achievement, elder: boolean): Achievement {
+  return elder ? { ...a, ...ELDER_ACHIEVEMENT_TEXT[a.id] } : a;
+}
+
+/** 長輩版沒有鍛煉、專注、日記，所以不列出拿不到的「工具」成就；以前已經拿到的還是會顯示 */
+export function visibleAchievements(have: Record<string, number>, elder: boolean): Achievement[] {
+  if (!elder) return ACHIEVEMENTS;
+  return ACHIEVEMENTS.filter((a) => a.group !== '工具' || have[a.id]).map((a) => achievementText(a, true));
+}

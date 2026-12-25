@@ -47,24 +47,26 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
   return (
     <>
       <section className="sys stack">
-        <div className="sys-title">{seasonLabel(sid)}</div>
+        <div className="sys-title">{elder ? `${Number(sid.slice(5))} 月的獎章` : seasonLabel(sid)}</div>
         <div className="row between" style={{ alignItems: 'flex-end' }}>
           <div>
-            <div className="small muted">目前組別</div>
-            <div className="division" style={{ color: d.color, textShadow: `0 0 12px ${d.color}` }}>{d.name}組</div>
+            <div className="small muted">{elder ? '目前的獎章' : '目前組別'}</div>
+            <div className="division" style={{ color: d.color, textShadow: `0 0 12px ${d.color}` }}>{d.name}{elder ? '獎章' : '組'}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div className="small muted">本季 {unit}</div>
+            <div className="small muted">{elder ? '這個月的' : '本季 '}{unit}</div>
             <div className="num glow-text" style={{ fontSize: 26, fontWeight: 800 }}>{xp.toLocaleString()}</div>
           </div>
         </div>
         <div className="meter"><div style={{ width: `${Math.min(100, (xp / goal) * 100)}%` }} /></div>
         <div className="small muted">
-          {need === null ? '已經是最高的大師組，守住它！' : need === 0 ? `已達晉級門檻，月底升上${DIVISIONS[div + 1].name}組` : `再 ${need.toLocaleString()} ${unit} 晉級${DIVISIONS[div + 1].name}組`}
+          {elder ? (
+            need === null ? '已經是最高的大師獎章，太厲害了！' : need === 0 ? `下個月會換成${DIVISIONS[div + 1].name}獎章` : `這個月再 ${need.toLocaleString()} 活力值，就能換成${DIVISIONS[div + 1].name}獎章`
+          ) : <>{need === null ? '已經是最高的大師組，守住它！' : need === 0 ? `已達晉級門檻，月底升上${DIVISIONS[div + 1].name}組` : `再 ${need.toLocaleString()} ${unit} 晉級${DIVISIONS[div + 1].name}組`}
           {div > 0 && xp < KEEP_AT[div] && <>・低於 {KEEP_AT[div].toLocaleString()} {unit} 會降級</>}
-          ・本季剩 <span className="num">{seasonDaysLeft()}</span> 天
+          ・本季剩 <span className="num">{seasonDaysLeft()}</span> 天</>}
         </div>
-        <div className="small muted">每月 1 日結算：拿到該組別的頭像外框，晉級再送一張桌布。</div>
+        {!elder && <div className="small muted">每月 1 日結算：拿到該組別的頭像外框，晉級再送一張桌布。</div>}
       </section>
 
       {/* KJ 2026-12-21：一季（1 個月）的總活力值不排名次，改成大家的名單「夥伴們」 */}
@@ -73,7 +75,7 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
         {!all ? (
           <div className="empty">讀取中…</div>
         ) : partners.length === 0 ? (
-          <div className="empty">這一季還沒有夥伴，邀朋友一起來運動！</div>
+          <div className="empty">這個月還沒有夥伴，邀朋友一起來運動！</div>
         ) : (
           <div className="partners">
             {partners.map((p) => (

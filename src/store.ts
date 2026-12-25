@@ -11,10 +11,11 @@ import {
 } from './game';
 import type { QuestTemplate } from './data';
 import type { Stats } from './game';
-import { EMPTY_COUNTERS, TIER, achievementXp, type Achievement, type Counters } from './achievements';
+import { EMPTY_COUNTERS, TIER, achievementText, achievementXp, type Achievement, type Counters } from './achievements';
 import { crystalsFromTier, crystalsFromXp, type ShopItem, cannotBuy } from './shop';
 import { closeDay, type CloseOutcome } from './closeDay';
 import { currentTheme } from './theme';
+import { isElder } from './elder';
 import { applyDayChange } from './dayApply';
 import { DIVISIONS, rolloverSeason, seasonLabel } from './season';
 
@@ -396,7 +397,7 @@ export async function unlockAchievements(uid: string, list: Achievement[]) {
     return { fresh, reward: { xp, statGains: {}, xpBefore: profile.xp, xpAfter: profile.xp + xp } as Reward };
   }).then((r) => {
     // 訊息中心另外寫，失敗也不影響成就
-    r?.fresh.forEach((a) => addInbox(uid, { type: 'achievement', text: `解鎖成就「${a.title}」（${TIER[a.tier].name}級）` }).catch(() => {}));
+    r?.fresh.forEach((a) => addInbox(uid, { type: 'achievement', text: isElder() ? `拿到新成就「${achievementText(a, true).title}」` : `解鎖成就「${a.title}」（${TIER[a.tier].name}級）` }).catch(() => {}));
     return r;
   });
 }
@@ -458,7 +459,8 @@ export async function syncSeason(uid: string) {
       const move = res.next > res.division ? `晉級到${DIVISIONS[res.next].name}組` : res.next < res.division ? `降到${DIVISIONS[res.next].name}組` : `留在${DIVISIONS[res.next].name}組`;
       tx.set(doc(inboxRef(uid)), {
         type: 'season',
-        text: `${seasonLabel(res.id)}結算：本季 ${res.xp.toLocaleString()} XP，${move}。獲得獎勵已放進商店的「我的物品」。`,
+        // 長輩版沒有商店，也不說降級：只告訴他上個月做得如何
+        text: isElder() ? `${Number(res.id.slice(5))} 月您一共得到 ${res.xp.toLocaleString()} 活力值，新的一個月也一起動一動！` : `${seasonLabel(res.id)}結算：本季 ${res.xp.toLocaleString()} XP，${move}。獲得獎勵已放進商店的「我的物品」。`,
         at: Date.now(),
       });
     }

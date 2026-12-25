@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_ARTICLES, ARTICLES, CATEGORIES, articlesIn } from '../src/library.ts';
+import { ALL_ARTICLES, ARTICLES, CATEGORIES, articlesIn, latestArticles, visibleCategories } from '../src/library.ts';
 
 test('health library articles are well formed', () => {
   const ids = new Set<string>();
@@ -17,4 +17,11 @@ test('health library articles are well formed', () => {
   }
   assert.ok(ARTICLES.every((a) => !a.draft));
   assert.ok(articlesIn('care').length >= 1);
+});
+
+test('分類：運動、營養、心理、長照固定顯示；沒有文章的信仰探索先不顯示', () => {
+  const ids = visibleCategories().map((c) => c.id);
+  assert.deepEqual(ids.slice(0, 4), ['exercise', 'nutrition', 'mind', 'care']);
+  assert.equal(ids.includes('faith'), articlesIn('faith').length > 0);
+  assert.ok(latestArticles(2).every((a) => !a.draft));
 });

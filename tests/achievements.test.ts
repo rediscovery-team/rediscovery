@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACHIEVEMENTS, achievementXp, factsOf, newlyUnlocked } from '../src/achievements.ts';
+import { ACHIEVEMENTS, ELDER_ACHIEVEMENT_TEXT, achievementXp, factsOf, newlyUnlocked, visibleAchievements } from '../src/achievements.ts';
 import type { Profile } from '../src/game.ts';
 
 const base: Profile = {
@@ -25,4 +25,12 @@ test('unlocks from counters and streaks', () => {
 
 test('new player has nothing unlocked', () => {
   assert.deepEqual(newlyUnlocked(base, factsOf(base, [])), []);
+});
+
+test('長輩版成就：白話名稱、不列拿不到的工具成就，已拿到的保留', () => {
+  const list = visibleAchievements({}, true);
+  assert.ok(list.every((a) => a.group !== '工具' && ELDER_ACHIEVEMENT_TEXT[a.id]));
+  for (const a of list) assert.doesNotMatch(a.title + a.desc, /獵人|系統|任務|屬性|結算|Lv\./, a.id);
+  assert.ok(visibleAchievements({ 'journal-1': 1 }, true).some((a) => a.id === 'journal-1'));
+  assert.equal(visibleAchievements({}, false).length, ACHIEVEMENTS.length);
 });

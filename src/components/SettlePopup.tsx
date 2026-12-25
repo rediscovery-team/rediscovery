@@ -25,7 +25,7 @@ export default function SettlePopup({ result, date, onClose, onShare }: { result
         <div>
           <div className="muted small">昨天獲得的{elder ? '活力值' : ' XP'}</div>
           <div className="big-xp glow-text">+{result.xp}</div>
-          {result.allClear && <div className="small" style={{ color: 'var(--gold)' }}>含全數完成獎勵 +{ALL_CLEAR_BONUS}</div>}
+          {result.allClear && <div className="small" style={{ color: 'var(--gold)' }}>{elder ? '全部做完，多送' : '含全數完成獎勵'} +{ALL_CLEAR_BONUS}</div>}
         </div>
 
         {after > before && (
