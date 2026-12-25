@@ -31,6 +31,7 @@ export interface ReminderInput {
   done: number; // 已完成（含部分完成）
   streak: number; // 目前連續天數
   settledYesterday: boolean;
+  elder?: boolean; // 長輩版用白話（不說系統、任務、獵人）
 }
 
 const OPENERS = [
@@ -43,7 +44,29 @@ const OPENERS = [
   '一步一步，走完 66 天。',
 ];
 
+const OPENERS_ELDER = [
+  '新的一天，慢慢來就好。',
+  '今天也一起動一動。',
+  '先喝杯水，再開始今天的活動。',
+  '每天一點點，身體會記得。',
+  '天氣好的話，出去曬曬太陽。',
+  '做幾項都很好，不用勉強。',
+  '今天也祝您精神好、心情好。',
+];
+
+function buildElderReminder(r: ReminderInput): { title: string; body: string } {
+  const opener = OPENERS_ELDER[((r.day % OPENERS_ELDER.length) + OPENERS_ELDER.length) % OPENERS_ELDER.length];
+  const left = Math.max(0, r.total - r.done);
+  let task: string;
+  if (r.total === 0) task = '點進來挑今天想做的活動吧。';
+  else if (left === 0) task = `今天的 ${r.total} 項活動都做完了，真棒！`;
+  else task = `今天還有 ${left} 項活動，點進來看看。`;
+  const streak = r.streak > 0 ? `已經連續 ${r.streak} 天了！` : '';
+  return { title: '今天的活動準備好了', body: `${opener}${task}${streak}` };
+}
+
 export function buildReminder(r: ReminderInput): { title: string; body: string } {
+  if (r.elder) return buildElderReminder(r);
   const title = r.day >= 1 && r.day <= 66 ? `[系統] 第 ${r.day} 天 · 每日任務已發布` : '[系統] 每日任務已發布';
   const opener = OPENERS[((r.day % OPENERS.length) + OPENERS.length) % OPENERS.length];
   const left = Math.max(0, r.total - r.done);
@@ -57,6 +80,11 @@ export function buildReminder(r: ReminderInput): { title: string; body: string }
 }
 
 export const REMINDER_HOURS = Array.from({ length: 18 }, (_, i) => i + 5); // 05:00–22:00
+
+/** 數據報告要算到哪一天：排程常晚好幾個小時，中午前才跑的話就算前一天（完整的一天） */
+export function reportDate(now: Date, tz: string): string {
+  return zonedParts(new Date(now.getTime() - 12 * 3600_000), tz).date;
+}
 
 // ---------- 早上 9 點運動提醒 ----------
 

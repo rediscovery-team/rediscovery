@@ -52,7 +52,7 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
           ))}
         </div>
       </div>}
-      <div className="small muted">時區：{tz}（依手機設定，每日任務在當地午夜換日）</div>
+      <div className="small muted">{theme === 'elder' ? '每天晚上 12 點換新的一天。' : `時區：${tz}（依手機設定，每日任務在當地午夜換日）`}</div>
     </div>
   );
 }

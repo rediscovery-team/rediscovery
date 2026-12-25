@@ -90,6 +90,8 @@ export interface Profile {
   theme?: string; // 主題色
   tourDone?: boolean; // 新手導覽已看過
   feedbackAt?: number; // 上次填寫（或略過）回饋問卷的時間
+  feedbackSent?: boolean; // 真的有送出回饋（按「下次再說」不算，過幾天會再問）
+  feedbackAsks?: number; // 主動問過幾次
   penalty?: Penalty | null; // 懲罰任務
   penaltyOff?: boolean; // 關閉懲罰任務
   crystals?: number; // 魔晶石（商店貨幣）

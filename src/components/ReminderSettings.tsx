@@ -4,6 +4,7 @@ import { updateProfile } from '../store';
 import { disablePush, enablePush, pushState, testNotification, type PushState } from '../push';
 import { DEFAULT_HOUR, DEFAULT_TZ, REMINDER_HOURS } from '../reminder';
 import { platform } from '../homeIcon';
+import { w } from '../elder';
 
 const HELP: Partial<Record<PushState, string>> = {
   'in-app': '你正在 LINE／Facebook 等 App 的內建瀏覽器裡，這裡收不到通知。請點右上角「⋯」→「用瀏覽器開啟」。',
@@ -66,7 +67,7 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
   return (
     <div className="stack">
       <div style={{ fontWeight: 700, marginTop: 4 }}>每日提醒</div>
-      <div className="small muted">每天固定時間在鎖定畫面提醒你今天的任務、連續天數；早上 9 點另外提醒你運動。</div>
+      <div className="small muted">{w('每天固定時間在鎖定畫面提醒你今天的任務、連續天數；早上 9 點另外提醒你運動。', '每天在您選的時間提醒今天的活動；早上 9 點再提醒運動。')}</div>
 
       {state && HELP[state] && <div className="error" style={{ lineHeight: 1.6 }}>{HELP[state]}</div>}
 

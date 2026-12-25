@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Profile } from '../game';
 import { timeAgo } from '../social';
+import { w } from '../elder';
 import { updateProfile, type InboxMsg } from '../store';
 import { Modal } from './ui';
 
@@ -27,9 +28,9 @@ export default function Inbox({ uid, profile, items, onClose }: { uid: string; p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <Modal title="訊息中心" onClose={onClose}>
+    <Modal title={w('訊息中心', '訊息')} onClose={onClose}>
       {items.length === 0 ? (
-        <div className="empty">還沒有訊息。成就解鎖、賽季結算、好友互動都會出現在這裡。</div>
+        <div className="empty">{w('還沒有訊息。成就解鎖、賽季結算、好友互動都會出現在這裡。', '還沒有訊息。拿到新成就時會寫在這裡。')}</div>
       ) : (
         <div>
           {items.map((m) => (

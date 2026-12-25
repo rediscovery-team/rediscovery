@@ -67,6 +67,12 @@ export const ELDER_TOUR = [
   { icon: '★', title: '做完就打勾', body: '做完一項就打勾，馬上拿到活力值；按錯了再按一次就好。沒做完也沒關係，不會扣分，明天再來。' },
 ];
 
+/** 「12 月 25 日 星期五」 */
+export function dateLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${m} 月 ${d} 日 星期${'日一二三四五六'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}`;
+}
+
 export function greeting(now = new Date()): string {
   const h = now.getHours();
   if (h < 11) return '早安';

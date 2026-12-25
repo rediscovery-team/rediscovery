@@ -76,8 +76,8 @@ export async function disablePush(uid: string) {
 export async function testNotification() {
   const reg = await swRegistration();
   await navigator.serviceWorker.ready;
-  await reg.showNotification('[系統] 測試通知', {
-    body: '通知設定成功！每天會在你設定的時間提醒你今天的任務。',
+  await reg.showNotification('測試通知', {
+    body: '通知設定成功！每天會在你設定的時間提醒您今天的活動。',
     icon: '/icons/default-180.png?v=5',
     badge: '/icons/default-180.png?v=5',
     data: { link: '/' },
