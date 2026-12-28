@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, type Attr, type Difficulty, type Quest } from '../game';
 import { QUEST_TEMPLATES, type QuestTemplate } from '../data';
 import { reservedTitle } from '../moves';
+import { friendlyError } from '../net';
 import { Modal } from './ui';
 
 type Draft = Omit<QuestTemplate, 'key'>;
 
 interface Props {
   quest?: Quest; // 沒有就是新增
+  others: string[]; // 清單裡其他活動的名稱：不能重複（同一個活動兩張卡會加兩次分）
   onClose: () => void;
   onSave: (d: Draft) => Promise<void>;
   onArchive?: () => Promise<void>;
@@ -16,7 +18,7 @@ interface Props {
 
 const blank: Draft = { title: '', note: '', attr: 'dis', difficulty: 'easy', freqPerWeek: 7, target: null, unit: '' };
 
-export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props) {
+export default function QuestEditor({ quest, others, onClose, onSave, onArchive }: Props) {
   const [d, setD] = useState<Draft>(
     quest
       ? { title: quest.title, note: quest.note ?? '', attr: quest.attr, difficulty: quest.difficulty, freqPerWeek: quest.freqPerWeek, target: quest.target, unit: quest.unit }
@@ -26,35 +28,45 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
   const [error, setError] = useState('');
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
-  async function save() {
-    if (!d.title.trim()) return setError('請輸入任務名稱');
-    if (!quest?.fixed && reservedTitle(d.title)) return setError('「運動」「伸展（放鬆）」是每天固定的活動，已經在清單裡了，不能另外再加');
-    if (d.target !== null && !(d.target > 0)) return setError('目標數量要大於 0');
+  const elder = isElder();
+  const templates = (elder ? ELDER_TEMPLATES : QUEST_TEMPLATES).filter((t) => !t.fixed && !others.includes(t.title));
+
+  async function run(fn: () => Promise<void>) {
     setBusy(true);
+    setError('');
     try {
-      await onSave({ ...d, title: d.title.trim().slice(0, 60), unit: d.unit.trim().slice(0, 8) });
+      await fn();
       onClose();
-    } catch {
-      setError('儲存失敗，請再試一次');
+    } catch (e) {
+      setError(friendlyError(e));
       setBusy(false);
     }
+  }
+
+  function save() {
+    const title = d.title.trim().slice(0, 60);
+    if (!title) return setError(elder ? '請輸入活動名稱' : '請輸入任務名稱');
+    if (!quest?.fixed && reservedTitle(title)) return setError('名稱裡不能有「運動」「伸展」「放鬆」「挑戰」。這幾項是每天固定的活動，清單裡已經有了。可以改成「散步」「健康操」這樣的名稱。');
+    if (others.includes(title)) return setError(`清單裡已經有「${title}」了`);
+    if (d.target !== null && !(d.target > 0)) return setError('目標數量要大於 0');
+    run(() => onSave({ ...d, title, unit: d.unit.trim().slice(0, 8) }));
   }
 
   return (
     <Modal onClose={onClose} title={isElder() ? (quest ? '修改活動' : '新增活動') : quest ? '編輯任務' : '新增任務'}>
       <div className="stack">
-        {!quest && (
+        {!quest && templates.length > 0 && (
           <div className="field">
             <label>{isElder() ? '從常見活動挑一個' : '從模板開始'}</label>
             <select
               className="input" defaultValue=""
               onChange={(e) => {
-                const t = (isElder() ? ELDER_TEMPLATES : QUEST_TEMPLATES).find((x) => x.key === e.target.value);
+                const t = templates.find((x) => x.key === e.target.value);
                 if (t) setD({ title: t.title, note: t.note ?? '', attr: t.attr, difficulty: t.difficulty, freqPerWeek: t.freqPerWeek, target: t.target, unit: t.unit });
               }}
             >
               <option value="">— 自訂 —</option>
-              {(isElder() ? ELDER_TEMPLATES : QUEST_TEMPLATES).filter((t) => !t.fixed).map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
+              {templates.map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
             </select>
           </div>
         )}
@@ -67,7 +79,7 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
           <input id="qn" className="input" maxLength={60} value={d.note ?? ''} onChange={(e) => set('note', e.target.value)} />
         </div>
         <div className="field">
-          <label>提升屬性</label>
+          <label>{elder ? '對哪方面有幫助' : '提升屬性'}</label>
           <div className="seg">
             {ATTRS.map((a: Attr) => (
               <button key={a} type="button" className={d.attr === a ? 'on' : ''} onClick={() => set('attr', a)}>
@@ -91,7 +103,7 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
           <input type="range" min={1} max={7} value={d.freqPerWeek} onChange={(e) => set('freqPerWeek', Number(e.target.value))} />
         </div>
         <div className="field">
-          <label>數量目標（選填，例如 3 公里）</label>
+          <label>數量目標（選填，例如 {elder ? '15 分鐘' : '3 公里'}）</label>
           <div className="row">
             <input
               className="input" type="number" inputMode="decimal" min={0} step="any" placeholder="數量"
@@ -105,14 +117,11 @@ export default function QuestEditor({ quest, onClose, onSave, onArchive }: Props
         {quest && onArchive && (
           <button
             className="btn danger block" disabled={busy}
-            onClick={async () => {
-              if (!confirm(`要移除「${quest.title}」嗎？過去的紀錄會保留。`)) return;
-              setBusy(true);
-              await onArchive();
-              onClose();
+            onClick={() => {
+              if (confirm(`要移除「${quest.title}」嗎？以前的紀錄和拿到的活力值都會留著。`)) run(onArchive);
             }}
           >
-            移除任務
+            {elder ? '移除活動' : '移除任務'}
           </button>
         )}
       </div>

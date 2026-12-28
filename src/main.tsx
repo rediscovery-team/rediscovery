@@ -8,9 +8,10 @@ import { applyElderLabels, isElder } from './elder';
 import { IS_DAILYTEN } from './site';
 import { captureOaLink } from './line';
 
-// 從 LINE 點開：自動改用手機預設瀏覽器（LINE 支援 openExternalBrowser=1），
+// 從 LINE 聊天室點開：自動改用手機預設瀏覽器（LINE 支援 openExternalBrowser=1），
 // 因為 Google 登入、通知、加到桌面在 LINE 裡都不能用。只跳一次，不會一直重新整理。
-if (/Line\//i.test(navigator.userAgent) && !new URLSearchParams(location.search).has('openExternalBrowser')) {
+// MINI App（LIFF 瀏覽器，UA 有「LIFF」）不支援這個參數，跳了只是整頁多載入一次，所以不跳。
+if (/Line\//i.test(navigator.userAgent) && !/LIFF/.test(navigator.userAgent) && !new URLSearchParams(location.search).has('openExternalBrowser')) {
   const u = new URL(location.href);
   u.searchParams.set('openExternalBrowser', '1');
   location.replace(u.toString());

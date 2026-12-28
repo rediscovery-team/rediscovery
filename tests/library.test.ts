@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_ARTICLES, ARTICLES, CATEGORIES, articlesIn } from '../src/library.ts';
+import { ALL_ARTICLES, ARTICLES, CATEGORIES, articlesIn, latestArticles, visibleCategories } from '../src/library.ts';
 
 test('health library articles are well formed', () => {
   const ids = new Set<string>();
@@ -16,5 +16,15 @@ test('health library articles are well formed', () => {
     for (const v of a.videos ?? []) assert.match(v.youtubeId, /^[\w-]{11}$/, `${a.id} bad youtube id`);
   }
   assert.ok(ARTICLES.every((a) => !a.draft));
-  assert.ok(articlesIn('care').length >= 1);
+  // 每個分類至少一篇，長輩點進去才不會是空的（2026-12-24）
+  for (const c of CATEGORIES) assert.ok(articlesIn(c.id).length >= 1, `${c.id} is empty`);
+  // 看得到的文章都要附資料來源
+  for (const a of ARTICLES) assert.ok((a.sources ?? []).length >= 1, `${a.id} has no source`);
+});
+
+test('分類：運動、營養、心理、長照固定顯示；沒有文章的信仰探索先不顯示', () => {
+  const ids = visibleCategories().map((c) => c.id);
+  assert.deepEqual(ids.slice(0, 4), ['exercise', 'nutrition', 'mind', 'care']);
+  assert.equal(ids.includes('faith'), articlesIn('faith').length > 0);
+  assert.ok(latestArticles(2).every((a) => !a.draft));
 });

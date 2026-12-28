@@ -1,7 +1,7 @@
 import { isElder } from '../elder';
 import { useState } from 'react';
 import type { Profile, Quest } from '../game';
-import { ACHIEVEMENTS, TIER, factsOf, type Achievement } from '../achievements';
+import { TIER, achievementsFor, factsOf, type Achievement } from '../achievements';
 import Badge from '../components/Badge';
 import { Modal } from '../components/ui';
 
@@ -11,7 +11,8 @@ export default function Achievements({ profile, quests }: { profile: Profile; qu
   const facts = factsOf(profile, quests);
   const have = profile.achievements ?? {};
   const [open, setOpen] = useState<Achievement | null>(null);
-  const count = ACHIEVEMENTS.filter((a) => have[a.id]).length;
+  const list = achievementsFor(isElder(), have);
+  const count = list.filter((a) => have[a.id]).length;
 
   return (
     <div className="stack" style={{ marginTop: 8 }}>
@@ -19,19 +20,19 @@ export default function Achievements({ profile, quests }: { profile: Profile; qu
         <div className="sys-title">{isElder() ? '我的成就' : '成就圖鑑'}</div>
         <div style={{ fontSize: 28, fontWeight: 800, whiteSpace: 'nowrap' }}>
           <span className="num">{count}</span>
-          <small className="muted num" style={{ fontSize: 16 }}> / {ACHIEVEMENTS.length} 已解鎖</small>
+          <small className="muted num" style={{ fontSize: 16 }}> / {list.length} 已解鎖</small>
         </div>
         <div className="small muted">點徽章看條件。拿到可以加{isElder() ? '活力值' : ' XP'}：銅 20・銀 50・金 100・傳說 200</div>
-        <div className="meter" aria-label={`已解鎖 ${count} / ${ACHIEVEMENTS.length}`}>
-          <div style={{ width: `${(count / ACHIEVEMENTS.length) * 100}%` }} />
+        <div className="meter" aria-label={`已解鎖 ${count} / ${list.length}`}>
+          <div style={{ width: `${(count / list.length) * 100}%` }} />
         </div>
       </div>
 
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => list.some((a) => a.group === g)).map((g) => (
         <section key={g} className="stack" style={{ gap: 8 }}>
           <div className="small muted" style={{ letterSpacing: '0.2em' }}>{g}</div>
           <div className="badge-grid">
-            {ACHIEVEMENTS.filter((a) => a.group === g).map((a) => {
+            {list.filter((a) => a.group === g).map((a) => {
               const unlocked = !!have[a.id];
               const [cur, goal] = a.progress(facts);
               return (
@@ -64,7 +65,7 @@ export function AchievementCard({ a, unlockedAt, progress }: { a: Achievement; u
       <Badge a={a} locked={!unlockedAt} size={110} />
       <div style={{ fontSize: 22, fontWeight: 800 }}>{unlockedAt ? a.title : '未解鎖'}</div>
       <div className="muted">{a.desc}</div>
-      <div className="small" style={{ color: t.color }}>{t.name}級成就・+{t.xp} {isElder() ? '活力值' : 'XP'}</div>
+      <div className="small" style={{ color: isElder() ? t.ink : t.color }}>{t.name}級成就・+{t.xp} {isElder() ? '活力值' : 'XP'}</div>
       {unlockedAt ? (
         <div className="small muted">解鎖於 {new Date(unlockedAt).toLocaleDateString('zh-TW')}</div>
       ) : (

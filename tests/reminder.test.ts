@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildExerciseReminder, buildReminder, targetSlot, zonedParts } from '../src/reminder.ts';
+import { buildExerciseReminder, buildReminder, reportDate, targetSlot, zonedParts } from '../src/reminder.ts';
 
 test('time zone slots', () => {
   // 2026-12-07 22:55 UTC = 台北 12/8 06:55 → 送 07:00 的提醒
@@ -26,4 +26,9 @@ test('早上 9 點運動提醒：長輩版與中二版用語不同', () => {
   const t = buildExerciseReminder({ elder: false, day: -2 });
   assert.equal(t.title, '[系統] 記得運動');
   assert.ok(t.body.length > 0);
+});
+
+test('數據報告：排程晚到隔天凌晨才跑，仍算前一天', () => {
+  assert.equal(reportDate(new Date('2026-12-24T20:50:00Z'), 'Asia/Taipei'), '2026-12-24'); // 台北 12/25 04:50
+  assert.equal(reportDate(new Date('2026-12-24T15:40:00Z'), 'Asia/Taipei'), '2026-12-24'); // 台北 12/24 23:40
 });

@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { IS_DAILYTEN } from '../site';
 import { lineSignOut } from '../line';
 import { auth } from '../firebase';
 import { PICKABLE_AVATARS, ELDER_AVATARS, AWAKENING_QUESTIONS, QUEST_TEMPLATES, homeIconOfAvatar } from '../data';
 import { applyHomeIcon, type HomeIconId } from '../homeIcon';
-import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, initialStats, type Attr } from '../game';
+import { ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, NAME_MAX, cleanName, initialStats, type Attr } from '../game';
+import { friendlyError } from '../net';
 import { completeAwakening } from '../store';
 import { isElder, ELDER_QUESTIONS, ELDER_TEMPLATES, ELDER_DEFAULT_PICKS } from '../elder';
 import { Avatar } from '../components/ui';
@@ -17,12 +18,17 @@ export default function Awakening({ uid }: { uid: string }) {
   const QUESTIONS = elder ? ELDER_QUESTIONS : AWAKENING_QUESTIONS;
   const TEMPLATES = elder ? ELDER_TEMPLATES : QUEST_TEMPLATES;
   const [step, setStep] = useState(0);
-  const [name, setName] = useState(auth.currentUser?.displayName?.slice(0, 20) ?? '');
+  const [name, setName] = useState(cleanName(auth.currentUser?.displayName ?? ''));
   const [avatar, setAvatar] = useState<string>(() => (isElder() ? ELDER_AVATARS : PICKABLE_AVATARS)[0].id);
   const [answers, setAnswers] = useState<Partial<Record<Attr, number>>>({});
   const [picked, setPicked] = useState<string[]>(() => (isElder() ? ELDER_DEFAULT_PICKS : ['wake', 'water', 'read']));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // 每一步都從最上面開始看，設定完進到首頁也是
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
 
   const stats = initialStats(answers);
   const allAnswered = QUESTIONS.every((q) => answers[q.attr] !== undefined);
@@ -39,8 +45,8 @@ export default function Awakening({ uid }: { uid: string }) {
         answers,
         templates: TEMPLATES.filter((t) => picked.includes(t.key)),
       });
-    } catch {
-      setError('系統寫入失敗，請檢查網路後再試一次');
+    } catch (e) {
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -88,7 +94,7 @@ export default function Awakening({ uid }: { uid: string }) {
             <div style={{ display: 'flex', justifyContent: 'center' }}><Avatar id={avatar} /></div>
             <div className="field">
               <label htmlFor="name">{elder ? '您的稱呼（例如：王阿姨、陳伯伯）' : '玩家名稱'}</label>
-              <input id="name" className="input" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder={elder ? '王阿姨' : '你的名字'} />
+              <input id="name" className="input" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder={elder ? '王阿姨' : '你的名字'} />
             </div>
             <div className="field">
               <label>{elder ? '選一個頭像' : '選擇你的角色（每個角色獲得的 XP 都一樣，也會是主畫面圖示）'}</label>
@@ -138,7 +144,7 @@ export default function Awakening({ uid }: { uid: string }) {
         {step === 3 && (
           <div className="sys stack">
             <div className="sys-title">{elder ? '挑幾個每天的活動' : '選擇每日任務'}</div>
-            <div className="muted small">{elder ? '都幫您勾好了。「運動」和「伸展（放鬆）」是每天固定的，其他之後都可以改。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
+            <div className="muted small">{elder ? '都幫您勾好了。「運動」「伸展（放鬆）」「本週挑戰」是每天固定的，其他之後都可以改。' : '先挑 3–6 個就好，之後隨時可以新增或修改。'}</div>
             {TEMPLATES.map((t) => {
               const on = picked.includes(t.key);
               return (
@@ -164,7 +170,7 @@ export default function Awakening({ uid }: { uid: string }) {
             <div className="row">
               <button className="btn ghost" onClick={() => setStep(2)}>上一步</button>
               <button className="btn primary grow" disabled={busy || picked.length === 0} onClick={finish}>
-                {elder ? `開始使用（${picked.length} 個活動）` : `開始第 1 天（${picked.length} 個任務）`}
+                {busy ? '準備中…' : elder ? `開始使用（${picked.length} 個活動）` : `開始第 1 天（${picked.length} 個任務）`}
               </button>
             </div>
           </div>

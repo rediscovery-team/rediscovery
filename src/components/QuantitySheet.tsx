@@ -9,9 +9,11 @@ interface Props {
   onClose: () => void;
   /** finish = true 表示「今天就到這裡」 */
   onSave: (total: number, finish: boolean) => void;
+  /** 記錯了：把今天記的清掉，重新記 */
+  onReset: () => void;
 }
 
-export default function QuantitySheet({ quest, current, onClose, onSave }: Props) {
+export default function QuantitySheet({ quest, current, onClose, onSave, onReset }: Props) {
   const target = quest.target ?? 1;
   const step = stepFor(quest.target, quest.unit);
   const remaining = Math.max(step, step === 1 ? Math.ceil(target - current) : target - current);
@@ -33,11 +35,16 @@ export default function QuantitySheet({ quest, current, onClose, onSave }: Props
         </div>
         <div className="stack" style={{ marginTop: 18 }}>
           <button className="btn primary block" onClick={() => onSave(total, total >= target)}>
-            {total >= target ? '完成任務' : '記錄，稍後繼續'}
+            {total >= target ? '完成' : '記錄，稍後繼續'}
           </button>
           {total < target && (
             <button className="btn block" onClick={() => onSave(total, true)}>
               ☾ 今天就到這裡（部分完成）
+            </button>
+          )}
+          {current > 0 && (
+            <button className="btn ghost block" onClick={onReset}>
+              記錯了，重新記（已經記的 {fmt(current)} {quest.unit}會清掉）
             </button>
           )}
         </div>

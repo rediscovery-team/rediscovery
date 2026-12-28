@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { Profile } from '../game';
+import { NAME_MAX, cleanName, type Profile } from '../game';
+import { friendlyError } from '../net';
 import { updateProfile } from '../store';
 import { ELDER_AVATARS, isElderAvatar } from '../data';
 import { THEMES, applyTheme, currentTheme, type ThemeId } from '../theme';
@@ -18,10 +19,15 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
   }
 
   async function saveName() {
-    const n = name.trim().slice(0, 16);
+    const n = cleanName(name);
     if (!n || n === profile.name) return;
-    await updateProfile(uid, { name: n });
-    setSaved('已更新名稱');
+    try {
+      await updateProfile(uid, { name: n });
+      setName(n);
+      setSaved('已更新名稱');
+    } catch (e) {
+      setSaved(friendlyError(e));
+    }
   }
 
   return (
@@ -30,7 +36,7 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
       <div className="field">
         <label>{theme === 'elder' ? '名字' : '玩家名稱'}</label>
         <div className="row" style={{ gap: 8 }}>
-          <input className="input grow" value={name} maxLength={16} onChange={(e) => { setName(e.target.value); setSaved(''); }} />
+          <input className="input grow" value={name} maxLength={NAME_MAX} onChange={(e) => { setName(e.target.value); setSaved(''); }} />
           <button className="btn sm" disabled={!name.trim() || name.trim() === profile.name} onClick={saveName}>儲存</button>
         </div>
         {saved && <span className="small muted">{saved}</span>}
@@ -52,7 +58,7 @@ export default function PersonalSettings({ uid, profile }: { uid: string; profil
           ))}
         </div>
       </div>}
-      <div className="small muted">時區：{tz}（依手機設定，每日任務在當地午夜換日）</div>
+      <div className="small muted">時區：{tz}（依手機設定，半夜 12 點換新的一天）</div>
     </div>
   );
 }

@@ -6,10 +6,10 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
-import { addDays, dayNumber, liveDayStreak, type DayLog, type Profile } from '../src/game.ts';
-import { buildExerciseReminder, buildReminder, DEFAULT_HOUR, DEFAULT_TZ, EXERCISE_HOUR, targetSlot } from '../src/reminder.ts';
+import { addDays, anyDone, dayNumber, liveDayStreak, type DayLog, type Profile, type Quest } from '../src/game.ts';
+import { movesBy } from '../src/moves.ts';
+import { appUrlOf, buildExerciseReminder, buildReminder, DEFAULT_HOUR, DEFAULT_TZ, EXERCISE_HOUR, targetSlot } from '../src/reminder.ts';
 
-const APP_URL = 'https://rediscovery.web.app/';
 const TEST = process.argv.includes('--test');
 /** 立刻送一則運動提醒（測試用，可搭配 ONLY_UID） */
 const EXERCISE_TEST = process.argv.includes('--exercise-test');
@@ -35,18 +35,23 @@ async function main() {
   let sent = 0;
   let removed = 0;
   let exercise = 0;
-  for (const [uid, tokens] of byUser) {
+  let failed = 0;
+
+  /** 看這位玩家現在該不該提醒，該就送出 */
+  async function remind(uid: string, tokens: string[]) {
     const userRef = db.doc(`users/${uid}`);
     const profile = (await userRef.get()).data() as Profile | undefined;
-    if (!profile || !profile.onboarded) continue;
-    if (!TEST && !EXERCISE_TEST && profile.reminderOn === false) continue;
+    if (!profile || !profile.onboarded) return;
+    if (!TEST && !EXERCISE_TEST && profile.reminderOn === false) return;
 
     const tz = profile.reminderTz || DEFAULT_TZ;
     const want = profile.reminderHour ?? DEFAULT_HOUR;
     const slot = targetSlot(new Date(), tz);
     const today = slot.date;
-    const elder = profile.theme === 'elder';
-    const icon = `${APP_URL}icons/default-180.png`;
+    const elder = true; // 2026-12-14：中二版拿掉，所有人都是長輩版
+    const day = dayNumber(profile.challengeStart || today, today);
+    const appUrl = appUrlOf(uid);
+    const icon = `${appUrl}icons/default-180.png`;
 
     /** 送一則通知到這位玩家的所有裝置，回傳成功幾台 */
     const send = async (title: string, body: string, tag: string) => {
@@ -55,7 +60,7 @@ async function main() {
         notification: { title, body },
         webpush: {
           notification: { title, body, icon, badge: icon, tag, renotify: true },
-          fcmOptions: { link: APP_URL },
+          fcmOptions: { link: appUrl },
         },
       });
       res.responses.forEach((r, i) => {
@@ -70,17 +75,30 @@ async function main() {
       return res.successCount;
     };
 
+    /** 今天的活動和紀錄 */
+    const loadToday = async () => {
+      const [questSnap, daySnap] = await Promise.all([
+        userRef.collection('quests').where('active', '==', true).get(),
+        userRef.collection('days').doc(today).get(),
+      ]);
+      return {
+        quests: questSnap.docs.map((q) => ({ ...(q.data() as Quest), id: q.id })),
+        entries: (daySnap.data() as DayLog | undefined)?.entries ?? {},
+      };
+    };
+
     if (EXERCISE_TEST) {
-      const m = buildExerciseReminder({ elder, day: dayNumber(profile.challengeStart, today) });
+      const m = buildExerciseReminder({ elder, day });
       if ((await send(m.title, m.body, 'exercise-reminder')) > 0) exercise++;
-      continue;
+      return;
     }
 
-    // 早上 9 點運動提醒（設定裡可關）
+    // 早上 9 點運動提醒（設定裡可關）；一早就運動過、已經打勾的人不用再提醒
     const exLate = slot.hour - EXERCISE_HOUR;
     if (!TEST && profile.exerciseReminderOn !== false && exLate >= 0 && exLate <= CATCH_UP_HOURS && profile.lastExerciseReminder !== today) {
-      const m = buildExerciseReminder({ elder, day: dayNumber(profile.challengeStart, today) });
-      if ((await send(m.title, m.body, 'exercise-reminder')) > 0) {
+      const log = await loadToday();
+      const m = buildExerciseReminder({ elder, day });
+      if (!movesBy(log.quests, log.entries).ex && (await send(m.title, m.body, 'exercise-reminder')) > 0) {
         await userRef.update({ lastExerciseReminder: today });
         exercise++;
       }
@@ -88,32 +106,40 @@ async function main() {
 
     if (!TEST) {
       const late = slot.hour - want;
-      if (late < 0 || late > CATCH_UP_HOURS) continue;
-      if (profile.lastReminder === slot.date) continue;
+      if (late < 0 || late > CATCH_UP_HOURS) return;
+      if (profile.lastReminder === slot.date) return;
     }
 
-    const [questSnap, daySnap, ySnap] = await Promise.all([
-      userRef.collection('quests').where('active', '==', true).get(),
-      userRef.collection('days').doc(today).get(),
-      userRef.collection('days').doc(addDays(today, -1)).get(),
-    ]);
-    const entries = (daySnap.data() as DayLog | undefined)?.entries ?? {};
-    const done = questSnap.docs.filter((q) => ['done', 'partial'].includes(entries[q.id]?.status ?? '')).length;
+    const [{ quests, entries }, ySnap] = await Promise.all([loadToday(), userRef.collection('days').doc(addDays(today, -1)).get()]);
+    const done = quests.filter((q) => ['done', 'partial'].includes(entries[q.id]?.status ?? '')).length;
+    const rested = quests.filter((q) => entries[q.id]?.status === 'skipped').length; // 今天說要休息的，不再催
     const y = ySnap.data() as DayLog | undefined;
     const msg = buildReminder({
       name: profile.name,
-      day: dayNumber(profile.challengeStart, today),
-      total: questSnap.size,
+      day,
+      total: quests.length,
       done,
-      streak: liveDayStreak(profile, today),
+      rested,
+      streak: liveDayStreak(profile, today, anyDone(quests, entries)), // 今天做過了就先算進去，和 App 上看到的一樣
       settledYesterday: !y || y.settled || Object.keys(y.entries ?? {}).length === 0 || today <= profile.challengeStart,
+      elder,
     });
-    const title = TEST ? '[系統] 推播測試' : msg.title;
-    const body = TEST ? `伺服器推播成功！${msg.body}` : msg.body;
+    const title = TEST ? '健運動・測試通知' : msg.title;
+    const body = TEST ? `收得到通知，設定成功！${msg.body}` : msg.body;
     const ok = await send(title, body, 'daily-reminder');
     if (!TEST && ok > 0) await userRef.update({ lastReminder: slot.date });
   }
-  console.log(`完成：送出 ${sent} 則（運動提醒 ${exercise} 位），清除失效裝置 ${removed} 台`);
+
+  for (const [uid, tokens] of byUser) {
+    // 一個人的資料有問題，不能讓後面所有人都收不到提醒
+    try {
+      await remind(uid, tokens);
+    } catch (e) {
+      failed++;
+      console.warn(`  ${uid.slice(0, 6)} 處理失敗，先跳過：${(e as Error).message}`);
+    }
+  }
+  console.log(`完成：送出 ${sent} 則（運動提醒 ${exercise} 位），清除失效裝置 ${removed} 台${failed ? `，${failed} 位處理失敗` : ''}`);
 }
 
 main().catch((e) => {

@@ -20,6 +20,7 @@
   --muted: #5c4f45;
   --danger: #b91c1c;
   --gold: #a16207;
+  --hot: #c2410c;
   --ok: #166534;
   --num: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
   --radius: 16px;
@@ -53,6 +54,7 @@
 [data-theme='elder'] .field label { font-size: 17px; color: var(--muted); letter-spacing: 0; }
 [data-theme='elder'] .input, [data-theme='elder'] select.input { min-height: 52px; font-size: 19px; background: #ffffff; border: 2px solid var(--line); }
 [data-theme='elder'] .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.2); }
+[data-theme='elder'] .error { font-size: 17px; }
 [data-theme='elder'] .choice { min-height: 56px; background: #ffffff; border: 2px solid var(--line-soft); font-size: 19px; }
 [data-theme='elder'] .choice.on { background: #fde7d3; border-color: var(--accent); box-shadow: none; }
 [data-theme='elder'] .seg { border: 2px solid var(--line); }
@@ -120,6 +122,7 @@
 [data-theme='elder'] .badge-prog, [data-theme='elder'] .bar-label, [data-theme='elder'] .avg-line span { font-size: 14px; }
 [data-theme='elder'] .bar-track, [data-theme='elder'] .habit-track, [data-theme='elder'] .ring-meter, [data-theme='elder'] .meter { background: #f1e6d6; border: 0; }
 [data-theme='elder'] .bar-fill { background: var(--accent); box-shadow: none; }
+[data-theme='elder'] .avg-line span { background: var(--panel); padding: 0 4px; line-height: 1.2; } /* 不然會和最後一條長條疊在一起看不清楚 */
 [data-theme='elder'] .meter > div { background: var(--accent); box-shadow: none; }
 [data-theme='elder'] .chapter.past { background: #fde7d3; color: var(--accent-2); }
 [data-theme='elder'] .chapter.now { box-shadow: none; border: 2px solid var(--accent); }
@@ -146,6 +149,7 @@
 /* 動物頭像用圓形，不用六角形 */
 [data-theme='elder'] .avatar, [data-theme='elder'] .avatar-img, [data-theme='elder'] .avatar-frame { clip-path: circle(50%); }
 [data-theme='elder'] .avatar-img { width: 100%; height: 100%; }
+[data-theme='elder'] .avatars { grid-template-columns: repeat(3, 1fr); } /* 6 種動物排成 2 排；4 欄在 360 寬的手機會超出畫面 */
 [data-theme='elder'] .avatar-pick { border-radius: 50%; padding: 4px; }
 [data-theme='elder'] .avatar-pick.on { border-color: var(--accent); border-width: 3px; }
 
@@ -166,3 +170,16 @@
 .partner { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px 4px; border-radius: 14px; background: #fffaf3; border: 1px solid #eadfce; min-width: 0; }
 .partner .ellipsis { max-width: 100%; }
 .partner.me { border-color: #c2410c; background: #fde7d3; }
+
+/* 首頁簡化、健康資訊庫分類（WBS 2.15、8.16） */
+.elder-date { font-size: 20px; font-weight: 700; }
+.list-head { font-size: 22px; font-weight: 900; margin: 22px 0 10px; }
+.more-btn { display: block; min-height: 48px; margin: 4px 0 -10px auto; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font-size: 17px; font-weight: 700; cursor: pointer; }
+.lib-cat { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 88px; padding: 14px 16px; text-align: left; background: #ffffff; border: 2px solid var(--line-soft); border-radius: var(--radius); }
+.lib-cat b { display: block; font-size: 22px; }
+.lib-cat > :last-child { white-space: nowrap; }
+.lib-cat-icon { width: 56px; height: 56px; display: grid; place-items: center; font-size: 30px; border-radius: 50%; background: #fde7d3; flex: none; }
+.lib-note { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line-soft); }
+[data-theme='elder'] .lib-note { font-size: 17px; background: #fff4e8; border: 2px solid #f2c9a0; }
+.lib-note .btn { text-align: center; text-decoration: none; }
+[data-theme='elder'] .growth-row { grid-template-columns: 64px 1fr 28px; }

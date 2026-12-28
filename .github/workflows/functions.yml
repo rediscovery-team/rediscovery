@@ -1,0 +1,41 @@
+name: Deploy LINE functions
+
+# 讓「LINE 登入」和「LINE 官方帳號按鈕記分」的後台上線（functions/）。
+# 只能手動執行：GitHub → Actions → Deploy LINE functions → Run workflow。
+# 用原本就有的 FIREBASE_SERVICE_ACCOUNT；如果出現 permission denied，
+# 請專案擁有者到 Google Cloud 的 IAM 幫這個服務帳號加上部署 Cloud Functions 的權限（見 README）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # 只讓 main 上線，避免不小心把還沒確認的分支放上去
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:functions
+      - run: npm ci --prefix functions --no-audit --no-fund
+      - name: Deploy
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools@14 deploy --only functions --project rediscovery-c26c8 --non-interactive
+      - name: Remove key file
+        if: always()
+        run: rm -f "${{ runner.temp }}/sa.json"

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { avatarOf } from '../data';
 import { itemOf } from '../shop';
 import { isElder } from '../elder';
@@ -18,8 +18,13 @@ export function Avatar({ id, size = 'lg', frame }: { id: string; size?: 'lg' | '
 export function Modal({
   children, onClose, sheet = false, title,
 }: { children: ReactNode; onClose?: () => void; sheet?: boolean; title?: string }) {
+  // 手指連按兩下時，第二下會落在剛跳出來的視窗上（把視窗關掉，或直接按到「完成」），所以前 0.4 秒先不接受
+  const openedAt = useRef(Date.now());
+  const settle = (e: MouseEvent) => {
+    if (Date.now() - openedAt.current < 400) { e.stopPropagation(); e.preventDefault(); }
+  };
   return (
-    <div className={`overlay ${sheet ? 'sheet' : ''}`} onClick={onClose} role="dialog" aria-modal="true">
+    <div className={`overlay ${sheet ? 'sheet' : ''}`} onClickCapture={settle} onClick={onClose} role="dialog" aria-modal="true">
       <div className="sys modal" onClick={(e) => e.stopPropagation()}>
         <div className="row between">
           <div className="sys-title">{title ?? (isElder() ? '通知' : '系統通知')}</div>

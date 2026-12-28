@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { addDays, daysBetween, type DayLog, type Profile } from '../src/game.ts';
-import { zonedParts } from '../src/reminder.ts';
+import { reportDate } from '../src/reminder.ts';
+import { SITES, siteOf } from '../src/boards.ts';
 
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT ?? '{}')) });
 const db = getFirestore();
@@ -13,7 +14,8 @@ const TZ = 'Asia/Taipei';
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
 async function main() {
-  const today = zonedParts(new Date(), TZ).date;
+  // GitHub 排程常晚好幾個小時（原訂 23:40，常到隔天凌晨 4–5 點才跑），中午前跑的話就算前一天
+  const today = reportDate(new Date(), TZ);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, -6 + i));
 
   const users = (await db.collection('users').get()).docs.map((d) => ({ id: d.id, ...(d.data() as Profile) }));
@@ -35,7 +37,8 @@ async function main() {
     active.get(uid)!.add(d.id);
     if (!perDate.has(d.id)) perDate.set(d.id, new Set());
     perDate.get(d.id)!.add(uid);
-    if (week.includes(d.id)) {
+    // 還沒結算的那天（今天）紀錄裡只有做過的，沒做的還沒寫進去，算進來完成率會虛高
+    if (week.includes(d.id) && log.settled) {
       const list = Object.values(log.entries ?? {});
       entries += list.length;
       done += list.filter((e) => e.status === 'done').length + list.filter((e) => e.status === 'partial').length * 0.5;
@@ -45,14 +48,24 @@ async function main() {
   const wau = new Set(week.flatMap((d) => [...(perDate.get(d) ?? [])])).size;
 
   // 留存：第 N 天（從挑戰開始算）還有活動的比例，只算已經走到那天的玩家
-  function retention(n: number) {
-    const eligible = players.filter((u) => daysBetween(u.challengeStart, today) >= n);
+  function retention(n: number, group = players) {
+    const eligible = group.filter((u) => daysBetween(u.challengeStart, today) >= n);
     const kept = eligible.filter((u) => [...(active.get(u.id) ?? [])].some((d) => daysBetween(u.challengeStart, d) >= n));
     return { kept: kept.length, of: eligible.length };
   }
   const d1 = retention(1);
   const d7 = retention(7);
   const d30 = retention(30);
+  const bySite = SITES.map((site) => {
+    const group = players.filter((u) => siteOf(u.id) === site);
+    return {
+      site,
+      players: group.length,
+      wau: group.filter((u) => week.some((d) => perDate.get(d)?.has(u.id))).length,
+      d1: retention(1, group),
+      d7: retention(7, group),
+    };
+  });
 
   const reminders = players.filter((u) => u.reminderOn).length;
   const tokens = (await db.collectionGroup('pushTokens').get()).size;
@@ -81,6 +94,7 @@ async function main() {
     feedbackTotal: fb.length,
     avgRating,
     errors7d: errs.length,
+    bySite,
   };
   await db.doc(`metrics/${today}`).set(summary);
 
@@ -100,6 +114,11 @@ async function main() {
     `| 開啟每日提醒 | ${reminders} 人（${tokens} 台裝置） |`,
     `| 回饋平均分數 | ${avgRating}（共 ${fb.length} 則） |`,
     `| 近 7 天錯誤 | ${errs.length} 則 |`,
+    '',
+    '### 兩個網站分開看',
+    '| 網站 | 玩家 | 本週活躍 | D1 | D7 |',
+    '| --- | --- | --- | --- | --- |',
+    ...bySite.map((b) => `| ${b.site === 'dailyten' ? 'dailyten（LINE 登入）' : 'rediscovery（Google／Email）'} | ${b.players} | ${b.wau} | ${pct(b.d1.kept, b.d1.of)}（${b.d1.kept}/${b.d1.of}） | ${pct(b.d7.kept, b.d7.of)}（${b.d7.kept}/${b.d7.of}） |`),
     '',
     '### 本週回饋',
     ...(fbWeek.length ? fbWeek.map((f) => `- ${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)} ${f.text || '（沒有留言）'}`) : ['- 沒有新的回饋']),
