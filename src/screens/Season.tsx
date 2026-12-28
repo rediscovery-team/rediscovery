@@ -126,36 +126,23 @@ function Totals({ sum, label }: { sum: MovesBy; label: string }) {
   );
 }
 
-/** 上個月的結果：前三名＋大家的總次數（KJ 2026-12-21：每月公布）。同分同名次，所以可能不只 3 個人 */
+/** 上月：只放長條圖，不列名單（KJ 2026-12-28） */
 function LastMonth({ uid, month, blocked }: { uid: string; month: string; blocked: Set<string> }) {
   const board = useMovesBoard(month);
   if (!board || board.rows.length === 0) return null;
-  // 名次用全部的人算，封鎖的人只是不顯示，不會讓別人的名次往前跳
-  const ranks = ranksOf(board.rows.map((p) => countOf(p, month)));
-  const winners = board.rows.map((p, i) => ({ p, rank: ranks[i] })).filter((x) => x.rank <= 3 && !blocked.has(x.p.uid));
-  const m = Number(month.slice(5));
+  const bars = board.rows.filter((p) => !blocked.has(p.uid)).slice(0, 20)
+    .map((p) => ({ id: p.uid, name: p.name, score: countOf(p, month), by: byOf(p, month), me: p.uid === uid }));
   return (
     <section className="sys stack moves-board">
-      <div className="sys-title">上月英雄榜（{m} 月最終排行）</div>
-      <HeroChart bars={board.rows.map((p) => ({ id: p.uid, name: p.name, score: countOf(p, month), by: byOf(p, month), me: p.uid === uid })).filter((b) => !blocked.has(b.id)).slice(0, 20)} />
-      <Totals sum={board.total} label={`${m} 月大家一起完成`} />
-      <div>
-        {winners.map(({ p, rank }) => (
-          <div key={p.uid} className="list-row">
-            <span className="rank-no top" aria-label={`第 ${rank} 名`}>{MEDAL[rank - 1]}</span>
-            <Avatar id={p.avatar} size="xs" frame={p.frame} />
-            <div className="grow ellipsis" style={{ fontWeight: 700 }}>{p.name}</div>
-            <span className="num" style={{ fontWeight: 800 }}>{countOf(p, month)} 分</span>
-          </div>
-        ))}
-      </div>
+      <div className="sys-title">上月英雄榜（{Number(month.slice(5))} 月最終排行）</div>
+      <HeroChart bars={bars} />
     </section>
   );
 }
 
 /** 2026 年 11、12 月：App 還沒開始計分，放 LINE 官方帳號（Notion）的英雄榜 */
 const DEC_KINDS: MoveKind[] = ['ex', 'relax'];
-function LineBoard({ month, title }: { month: string; title: string }) {
+function LineBoard({ month, title, chartOnly = false }: { month: string; title: string; chartOnly?: boolean }) {
   const rows = lineBoard(month);
   return (
     <section className="sys stack moves-board">
@@ -164,18 +151,20 @@ function LineBoard({ month, title }: { month: string; title: string }) {
         在 LINE 官方帳號按「運動紀錄」「拉伸紀錄」，每天各算 1 分。{month === DEC_MONTH ? `分數更新到 ${DEC_UPDATED}。` : ''}
       </div>
       <HeroChart kinds={DEC_KINDS} bars={rows.map((r) => ({ id: r.name, name: r.name, score: r.score, by: r.by, me: false }))} />
-      <div>
-        {rows.map((r) => (
-          <div key={r.name} className="list-row">
-            <span className={`rank-no ${r.rank <= 3 ? 'top' : ''}`} aria-label={`第 ${r.rank} 名`}>{r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</span>
-            <div className="grow" style={{ minWidth: 0 }}>
-              <div className="ellipsis" style={{ fontWeight: 700 }}>{r.name}</div>
-              <Parts by={r.by} kinds={DEC_KINDS} />
+      {!chartOnly && (
+        <div>
+          {rows.map((r) => (
+            <div key={r.name} className="list-row">
+              <span className={`rank-no ${r.rank <= 3 ? 'top' : ''}`} aria-label={`第 ${r.rank} 名`}>{r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</span>
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="ellipsis" style={{ fontWeight: 700 }}>{r.name}</div>
+                <Parts by={r.by} kinds={DEC_KINDS} />
+              </div>
+              <span className="num" style={{ fontWeight: 800 }}>{r.score} 分</span>
             </div>
-            <span className="num" style={{ fontWeight: 800 }}>{r.score} 分</span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -202,7 +191,7 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
   const prizes = prizesFor(month);
   const m = Number(month.slice(5));
   // 和 Notion 一樣只留本月和上月（KJ 2026-12-28）；2026 年 12 月時「1 月敬請期待」放最下面
-  const lastBoard = hasLineBoard(before) ? <LineBoard month={before} title={`上月英雄榜（${Number(before.slice(5))} 月）`} />
+  const lastBoard = hasLineBoard(before) ? <LineBoard month={before} title={`上月英雄榜（${Number(before.slice(5))} 月）`} chartOnly />
       : before >= MOVES_START && <LastMonth uid={uid} month={before} blocked={blocked} />;
 
   return (
