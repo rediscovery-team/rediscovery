@@ -7,6 +7,7 @@ import { ranksOf } from '../boards';
 import { IS_DAILYTEN } from '../site';
 import { prizesFor } from '../prizes';
 import { Avatar } from '../components/ui';
+import HeroChart from '../components/HeroChart';
 import Achievements from './Achievements';
 
 export type SeasonView = 'season' | 'achieve';
@@ -200,6 +201,9 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
         </div>
         <div className="small muted">{MOVE_KINDS.map((k) => `${MOVE_KIND_LABEL[k]} ${mineBy[k]} 次`).join('・')}</div>
       </div>
+      {board && rows.length > 0 && (
+        <HeroChart bars={rows.slice(0, 20).map(({ p, score, by }) => ({ id: p.uid, name: p.name, score, by, me: p.uid === uid }))} />
+      )}
       {board && rows.length > 0 && <Totals sum={board.total} label="這個月大家一起完成" />}
       <div>
         {!board ? (
