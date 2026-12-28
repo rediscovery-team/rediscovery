@@ -168,6 +168,21 @@
 /* 英雄榜每個人的分數組成：字可以換行，但「週挑戰 3」不拆開 */
 .moves-parts { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .moves-parts span { white-space: nowrap; }
+/* 英雄榜長條圖：顏色照原本 Notion 英雄榜（運動紫、拉伸黃），加上週挑戰綠；色盲也分得出來 */
+.hero-ex { background: #8f5fd0; }
+.hero-relax { background: #e0a100; }
+.hero-ch { background: #1b8f7e; }
+.hero-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; margin-bottom: 4px; }
+.hero-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hero-legend i { width: 14px; height: 14px; border-radius: 4px; }
+.hero-scroll { display: flex; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+.hero-col { flex: 1 0 60px; min-width: 60px; }
+.hero-plot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid #cfc4b4; }
+.hero-score { font-size: 18px; font-weight: 900; line-height: 26px; }
+.hero-bar { width: 24px; display: flex; flex-direction: column; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.hero-name { font-size: 15px; line-height: 1.3; text-align: center; padding: 6px 3px 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-col.me { background: #fde7d3; border-radius: 10px 10px 0 0; }
+.hero-col.me .hero-name { font-weight: 900; }
 /* 夥伴們：不排名的名單 */
 .partners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .partner { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px 4px; border-radius: 14px; background: #fffaf3; border: 1px solid #eadfce; min-width: 0; }
