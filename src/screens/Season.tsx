@@ -64,7 +64,7 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
         <div className="meter"><div style={{ width: `${Math.min(100, (xp / goal) * 100)}%` }} /></div>
         <div className="small muted">
           {need === null ? '已經是最高的大師組，守住它！' : need === 0 ? `已達晉級門檻，月底升上${DIVISIONS[div + 1].name}組` : `再 ${need.toLocaleString()} ${unit} 晉級${DIVISIONS[div + 1].name}組`}
-          {div > 0 && xp < KEEP_AT[div] && <>・低於 {KEEP_AT[div].toLocaleString()} {unit} 會降級</>}
+          {!elder && div > 0 && xp < KEEP_AT[div] && <>・低於 {KEEP_AT[div].toLocaleString()} {unit} 會降級</>}
           ・{elder ? '這個月還有' : '本季剩'} <span className="num">{seasonDaysLeft()}</span> 天
         </div>
         <div className="small muted">{elder ? `每月 1 日結算，頭像會自動換上「${d.name}外框」。` : '每月 1 日結算：拿到該組別的頭像外框，晉級再送一張桌布。'}</div>

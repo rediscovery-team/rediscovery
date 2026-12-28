@@ -35,8 +35,11 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
   const L = {
     partial: elder ? '做了一點' : '部分完成',
     skip: progress > 0 ? '今天就到這裡' : elder ? '今天休息' : '跳過',
-    undo: elder ? '還沒做' : '復原', edit: elder ? '修改' : '編輯',
+    undo: elder ? '按錯了，改回還沒做' : '復原', edit: elder ? '修改' : '編輯',
   };
+
+  // 長輩版：不常用的按鈕（做了一點、今天休息、修改）收在「更多」裡，卡片只留打勾
+  const [more, setMore] = useState(false);
 
   // 滑動：左滑露出「部分完成／跳過」，右滑直接完成
   const [dx, setDxState] = useState(0);
@@ -126,11 +129,20 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
             </button>
           )}
           <div className="quest-meta">
-            <span style={{ color: attr.color }}>{attr.full}</span>
-            <span>⟳ {quest.freqPerWeek === 7 ? '每天' : elder ? `一週 ${quest.freqPerWeek} 次` : `${quest.freqPerWeek}x/週`}{live && `・本週 ${live.weekCount}/${quest.freqPerWeek}`}</span>
-            {!elder && <span>{DIFFICULTY_LABEL[quest.difficulty]}</span>}
-            {live && live.streak > 0 && <span style={{ color: 'var(--hot, #fdba74)' }}>🔥 {live.streak}</span>}
-            {quest.target ? <span className="num">{fmt(progress)} / {fmt(quest.target)} {quest.unit}</span> : null}
+            {elder ? (
+              <>
+                {quest.freqPerWeek < 7 && <span>一週 {quest.freqPerWeek} 次{live && `，這週做了 ${live.weekCount} 次`}</span>}
+                {quest.target && progress > 0 ? <span>目前 {fmt(progress)} {quest.unit}</span> : null}
+              </>
+            ) : (
+              <>
+                <span style={{ color: attr.color }}>{attr.full}</span>
+                <span>⟳ {quest.freqPerWeek === 7 ? '每天' : `${quest.freqPerWeek}x/週`}{live && `・本週 ${live.weekCount}/${quest.freqPerWeek}`}</span>
+                <span>{DIFFICULTY_LABEL[quest.difficulty]}</span>
+                {live && live.streak > 0 && <span style={{ color: 'var(--hot, #fdba74)' }}>🔥 {live.streak}</span>}
+                {quest.target ? <span className="num">{fmt(progress)} / {fmt(quest.target)} {quest.unit}</span> : null}
+              </>
+            )}
             {status === 'partial' && !quest.target && <span>{L.partial}</span>}
           </div>
         </div>
@@ -139,15 +151,18 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
           onClick={status === 'pending' ? onCheck : onUndo}
           disabled={locked || saving}
           aria-busy={saving}
-          aria-label={status === 'pending' ? `完成 ${quest.title}` : `復原 ${quest.title}`}
+          aria-label={status === 'pending' ? `完成 ${quest.title}` : elder ? `${quest.title} 改回還沒做` : `復原 ${quest.title}`}
         >
           {saving ? '…' : status === 'done' ? '✓' : status === 'skipped' ? '—' : status === 'partial' ? '½' : quest.target ? '+' : '✓'}
         </button>
       </div>
 
-      {quest.target ? <div className="quest-progress"><i style={{ width: `${ratio * 100}%` }} /></div> : null}
+      {quest.target && (!elder || progress > 0) ? <div className="quest-progress"><i style={{ width: `${ratio * 100}%` }} /></div> : null}
 
-      {!locked && (
+      {!locked && elder && !more && (
+        <button className="more-btn" onClick={() => setMore(true)} aria-expanded={false} aria-label={`${quest.title} 更多選項`}>更多 ▾</button>
+      )}
+      {!locked && (!elder || more) && (
         <div className="quest-actions">
           {status === 'pending' ? (
             <>
@@ -159,6 +174,7 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
           )}
           <span className="grow" />
           {!quest.fixed && <button className="btn ghost sm" onClick={onEdit} aria-label={`${L.edit} ${quest.title}`}>{L.edit}</button>}
+          {elder && <button className="btn ghost sm" onClick={() => setMore(false)}>收起 ▴</button>}
         </div>
       )}
     </article>

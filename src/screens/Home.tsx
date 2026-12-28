@@ -27,9 +27,11 @@ import { ELDER_AVATARS, homeIconOfAvatar, isElderAvatar } from '../data';
 import { Avatar } from '../components/ui';
 import { HOME_ICONS, applyHomeIcon, currentHomeIcon, type HomeIconId } from '../homeIcon';
 import StatusCard, { ElderStatus } from '../components/StatusCard';
-import { isElder, ELDER_TOUR, ELDER_FIXED } from '../elder';
+import { dateLabel, isElder, ELDER_TOUR, ELDER_FIXED } from '../elder';
 import Insights from './Insights';
 import Tools from './Tools';
+import QuestList from '../components/QuestList';
+import { shouldAskFeedback } from '../feedback';
 import QuestCard, { type Tap } from '../components/QuestCard';
 import QuestEditor from '../components/QuestEditor';
 import QuantitySheet from '../components/QuantitySheet';
@@ -312,8 +314,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
   // 打勾後卡片會移到「做完了」，下面那張會補上來；手指按兩下時，第二下會按到下一張。
   // 所以清單剛變動的 0.6 秒內，按在同一個位置的不算
-  const listKey = `${date}|${tab}`;
-  const listIds = groups[tab].map((q) => q.id).join();
+  // 長輩版不分頁籤，看整份清單的順序有沒有變
+  const listKey = isElder() ? date : `${date}|${tab}`;
+  const listIds = (isElder() ? [...groups.todo, ...groups.done, ...groups.skipped] : groups[tab]).map((q) => q.id).join();
   const list = useRef({ key: listKey, ids: listIds, movedAt: 0 });
   useLayoutEffect(() => {
     const l = list.current;
@@ -333,7 +336,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
     if (!isToday) return tab === 'todo' ? '這一天沒有「還沒做」的活動。' : tab === 'done' ? '這一天沒有做完的活動。' : '這一天沒有休息的活動。';
     if (tab === 'done') return '還沒有做完的活動，慢慢來。';
     if (tab === 'skipped') return '今天沒有休息的活動。';
-    if (!quests.length) return '還沒有活動，按右邊的＋加一個。';
+    if (!quests.length) return '還沒有活動，按下面的「新增活動」加一個。';
     if (groups.skipped.length === shown.length) return '今天都先休息，明天再一起動一動。';
     return shown.every((q) => completionRatio(q, entries[q.id]) >= 1) ? '今天的活動都做完了，真厲害！' : '今天的活動都記好了，辛苦了！';
   }
@@ -362,13 +365,36 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   // 換分頁從最上面開始看，不要停在上一頁捲到的位置
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [view]);
 
+  const card = (q: Quest) => {
+    const e = entries[q.id];
+    const some = (e?.progress ?? 0) > 0;
+    return (
+      <QuestCard
+        key={q.id}
+        quest={q}
+        entry={e}
+        date={date}
+        isToday={isToday}
+        locked={!editable}
+        saving={saving.includes(q.id)}
+        onCheck={steady(() => (q.target ? setCounting(q) : mark(q, { status: 'done' })))}
+        onPartial={steady(() => mark(q, { status: 'partial' }))}
+        // 已經做了一些才說要休息：留著做過的，不會把分數收回去
+        onSkip={steady(() => mark(q, some ? { status: 'partial', progress: e?.progress } : { status: 'skipped' }))}
+        // 「今天就到這裡」按錯了：回到還沒做，做過的分鐘數還在
+        onUndo={steady(() => mark(q, e?.status === 'partial' && some ? { status: 'pending', progress: e.progress } : null))}
+        onEdit={() => setEditing(q)}
+      />
+    );
+  };
+
   return (
     <div className="app">
       <header className="row between">
-        <div className="chips">
+        {elder ? <div className="elder-date">{dateLabel(today)}</div> : <div className="chips">
           <span className={`chip ${streak > 0 ? 'hot' : ''}`} title="連續天數">🔥 <span className="num">{streak}</span></span>
-          <span className="chip" title="累積經驗值">✦ <span className="num">{profile.xp.toLocaleString()}</span> {elder ? '活力值' : 'XP'}</span>
-        </div>
+          <span className="chip" title="累積經驗值">✦ <span className="num">{profile.xp.toLocaleString()}</span> XP</span>
+        </div>}
         <div className="head-btns">
           <button className="icon-btn" onClick={() => setInbox(true)} aria-label={`訊息中心${unread ? `，${unread} 則未讀` : ''}`}>
             ✉{unread > 0 && <span className="dot-count num">{unread > 9 ? '9+' : unread}</span>}
@@ -389,15 +415,22 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         <Shop uid={uid} profile={profile} />
       ) : (
         <>
+          {elder ? (!isToday && (
+            <div className="stack" style={{ margin: '18px 0 14px', gap: 10 }}>
+              <div style={{ fontSize: 28, fontWeight: 900 }}>{dateLabel(date)}</div>
+              <div className="row" style={{ gap: 8 }}>
+                <button className="btn ghost grow" disabled={date <= profile.challengeStart} onClick={() => goTo(addDays(date, -1))}>‹ 前一天</button>
+                <button className="btn primary grow" onClick={() => goTo(today)}>回到今天</button>
+              </div>
+            </div>
+          )) : (
           <div className="day-head">
             <div>
               <div className="day-big">
                 第 <span className="num">{n}</span> 天{n <= CHALLENGE_DAYS && <small className="num">/ {CHALLENGE_DAYS}</small>}
               </div>
               <div className="small muted" style={{ marginTop: 6 }}>
-                {elder
-                  ? isToday ? (n > CHALLENGE_DAYS ? '66 天走完了，繼續保持！' : '今天的活動') : `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8))} 日的紀錄`
-                  : n > CHALLENGE_DAYS ? '66 天挑戰已完成，繼續升級吧！' : isToday ? '今日任務已發布' : date}
+                {n > CHALLENGE_DAYS ? '66 天挑戰已完成，繼續升級吧！' : isToday ? '今日任務已發布' : date}
               </div>
             </div>
             <div className="row">
@@ -405,20 +438,23 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               <button className="icon-btn" disabled={isToday} onClick={() => goTo(addDays(date, 1))} aria-label="後一天">›</button>
             </div>
           </div>
+          )}
 
-          {elder ? (
-            <ElderStatus profile={profile} done={groups.done.length} total={shown.length} streak={streak} isToday={isToday} onEditAvatar={() => setSettings(true)} />
+          {elder ? isToday && (
+            <div style={{ marginTop: 14 }}>
+              <ElderStatus profile={profile} day={n} done={groups.done.length} total={shown.length} streak={streak} gained={day?.xpApplied ?? 0} onEditAvatar={() => setSettings(true)} />
+            </div>
           ) : (
             <StatusCard profile={profile} onEditAvatar={() => setSettings(true)} />
           )}
 
-          <div className="tabs">
-            <button className={`tab ${tab === 'todo' ? 'on' : ''}`} onClick={() => setTab('todo')}>{elder ? '還沒做' : '待辦'}<em>{groups.todo.length}</em></button>
-            <button className={`tab ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>{elder ? '做完了' : '完成'}<em>{groups.done.length}</em></button>
-            <button className={`tab ${tab === 'skipped' ? 'on' : ''}`} onClick={() => setTab('skipped')}>{elder ? '休息' : '已跳過'}<em>{groups.skipped.length}</em></button>
+          {elder ? isToday && <h2 className="list-head">今天的活動</h2> : <div className="tabs">
+            <button className={`tab ${tab === 'todo' ? 'on' : ''}`} onClick={() => setTab('todo')}>待辦<em>{groups.todo.length}</em></button>
+            <button className={`tab ${tab === 'done' ? 'on' : ''}`} onClick={() => setTab('done')}>完成<em>{groups.done.length}</em></button>
+            <button className={`tab ${tab === 'skipped' ? 'on' : ''}`} onClick={() => setTab('skipped')}>已跳過<em>{groups.skipped.length}</em></button>
             <span className="grow" />
-            <button className="icon-btn" onClick={() => setEditing('new')} aria-label={elder ? '新增活動' : '新增任務'}>＋</button>
-          </div>
+            <button className="icon-btn" onClick={() => setEditing('new')} aria-label="新增任務">＋</button>
+          </div>}
 
           {day?.settled && (
             <div className="sys small" style={{ marginBottom: 12, padding: 12 }}>
@@ -426,10 +462,9 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               {day.allClear ? (elder ? '（全部做完）' : '（全數完成）') : ''}
             </div>
           )}
-          {editable && day && (day.xpApplied ?? 0) > 0 && (
+          {!elder && editable && day && (day.xpApplied ?? 0) > 0 && (
             <div className="sys small" style={{ marginBottom: 12, padding: 12 }}>
-              今天已經得到 <b className="num glow-text">+{day.xpApplied} {elder ? '活力值' : 'XP'}</b>
-              {elder ? '，晚上 12 點會自動記錄。' : '，每天 24:00 自動結算。'}
+              今天已經得到 <b className="num glow-text">+{day.xpApplied} XP</b>，每天 24:00 自動結算。
             </div>
           )}
           {day && !day.settled && !editable && (
@@ -443,33 +478,21 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
           {!day || !loaded ? (
             <div className="empty">讀取中…</div>
+          ) : elder ? (
+            <>
+              <QuestList groups={groups} empty={isToday || !shown.length ? emptyText() : null} render={card} />
+              {isToday && (
+                <div className="stack" style={{ marginTop: 18, gap: 10 }}>
+                  <button className="btn ghost block" onClick={() => setEditing('new')}>＋ 新增活動</button>
+                  {date > profile.challengeStart && <button className="btn ghost block" onClick={() => { goTo(addDays(today, -1)); window.scrollTo(0, 0); }}>看昨天的紀錄</button>}
+                </div>
+              )}
+            </>
           ) : groups[tab].length === 0 ? (
             <div className="empty">{emptyText()}</div>
           ) : (
-            groups[tab].map((q) => {
-              const e = entries[q.id];
-              const some = (e?.progress ?? 0) > 0;
-              return (
-                <QuestCard
-                  key={q.id}
-                  quest={q}
-                  entry={e}
-                  date={date}
-                  isToday={isToday}
-                  locked={!editable}
-                  saving={saving.includes(q.id)}
-                  onCheck={steady(() => (q.target ? setCounting(q) : mark(q, { status: 'done' })))}
-                  onPartial={steady(() => mark(q, { status: 'partial' }))}
-                  // 已經做了一些才說要休息：留著做過的，不會把分數收回去
-                  onSkip={steady(() => mark(q, some ? { status: 'partial', progress: e?.progress } : { status: 'skipped' }))}
-                  // 「今天就到這裡」按錯了：回到還沒做，做過的分鐘數還在
-                  onUndo={steady(() => mark(q, e?.status === 'partial' && some ? { status: 'pending', progress: e.progress } : null))}
-                  onEdit={() => setEditing(q)}
-                />
-              );
-            })
+            groups[tab].map(card)
           )}
-
         </>
       )}
 
@@ -519,8 +542,8 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
 
       {tour && !gate && !result && <Tour onDone={finishTour} steps={elder ? ELDER_TOUR : undefined} />}
 
-      {(feedback || (opened && !gate && !tour && !result && !unlocked && !profile.feedbackAt && (profile.counters?.settled ?? 0) >= 3)) && (
-        <Feedback uid={uid} onClose={() => setFeedback(false)} />
+      {(feedback || (opened && !gate && !tour && !result && !unlocked && shouldAskFeedback(profile))) && (
+        <Feedback uid={uid} profile={profile} onClose={() => setFeedback(false)} />
       )}
 
       {!gate && !tour && !result && unlocked && (

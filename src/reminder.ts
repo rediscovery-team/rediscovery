@@ -91,6 +91,11 @@ export function buildReminder(r: ReminderInput): { title: string; body: string }
 
 export const REMINDER_HOURS = Array.from({ length: 18 }, (_, i) => i + 5); // 05:00–22:00
 
+/** 數據報告要算到哪一天：排程常晚好幾個小時，中午前才跑的話就算前一天（完整的一天） */
+export function reportDate(now: Date, tz: string): string {
+  return zonedParts(new Date(now.getTime() - 12 * 3600_000), tz).date;
+}
+
 // ---------- 早上 9 點運動提醒 ----------
 
 /** 每天當地 9:00 提醒運動（和「每日提醒」分開，設定裡可以關） */
