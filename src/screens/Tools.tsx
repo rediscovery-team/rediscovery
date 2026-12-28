@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Profile, Quest } from '../game';
 import Workout from '../tools/Workout';
 import Focus from '../tools/Focus';
@@ -35,11 +35,11 @@ export default function Tools({ uid, quests, profile }: { uid: string; quests: Q
     return null;
   });
   const back = () => setOpen(null);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [open]);
   useEffect(() => {
     if (!wantsOpenRelax()) return;
     const where = openRelaxTarget();
     clearOpenRelax();
-    window.scrollTo(0, 0);
     if (where === 'challenge') setTimeout(() => document.getElementById('challenge')?.scrollIntoView({ block: 'start' }), 60);
   }, []);
   const elder = isElder();

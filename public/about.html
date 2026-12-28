@@ -3,177 +3,81 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>健運動｜把人生變成一場升級遊戲</title>
-<meta name="description" content="健運動是一款免費的生活升級網頁 App：每日任務、XP 與五大屬性、66 天覺醒挑戰、成就、鍛煉與專注工具，加入手機主畫面就像 App。" />
+<title>認識健運動｜陪你動，再青春</title>
+<meta name="description" content="健運動陪長輩每天動十分鐘。動作簡單，坐著也能做。做完按一下打勾，看得到自己每天的紀錄。" />
 <link rel="canonical" href="https://rediscovery.web.app/about.html" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="健運動｜把人生變成一場升級遊戲" />
-<meta property="og:description" content="每日任務、XP 與五大屬性、66 天覺醒挑戰。完成任務，升級你自己。" />
+<meta property="og:title" content="健運動｜陪你動，再青春" />
+<meta property="og:description" content="每天十分鐘，動作簡單，坐著也能做。" />
 <meta property="og:url" content="https://rediscovery.web.app/about.html" />
-<meta property="og:image" content="https://rediscovery.web.app/og.jpg" />
+<meta property="og:image" content="https://rediscovery.web.app/og-jyd.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="theme-color" content="#03060d" />
+<meta name="theme-color" content="#fbf7f0" />
 <link rel="icon" href="/icons/default-180.png?v=5" type="image/png" />
 <link rel="apple-touch-icon" href="/icons/default-180.png?v=5" />
+<!-- 文字依照介紹網站 https://lucassuc.github.io/senior-fitness/ ；顏色和字級跟 App 一樣（src/elder.css） -->
 <style>
-  :root { --bg:#03060d; --panel:rgba(7,16,33,.86); --line:rgba(56,189,248,.42); --soft:rgba(56,189,248,.16); --acc:#38bdf8; --acc2:#a5f3fc; --text:#e6f1ff; --muted:#8aa0c0; --gold:#fbbf24; }
+  :root { --bg:#fbf7f0; --panel:#fff; --line:#e7dccb; --accent:#c2410c; --accent-2:#9a3412; --text:#1f1a17; --muted:#5c4f45; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; color: var(--text); font-family: 'Noto Sans TC', system-ui, -apple-system, 'PingFang TC', sans-serif; line-height: 1.7;
-    background: radial-gradient(1200px 600px at 50% -200px, rgba(37,99,235,.3), transparent 70%), radial-gradient(800px 500px at 100% 60%, rgba(14,165,233,.12), transparent 70%), var(--bg); }
-  a { color: var(--acc2); }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-  header { padding: calc(14px + env(safe-area-inset-top)) 0 14px; position: sticky; top: 0; z-index: 5; background: rgba(3,6,13,.85); backdrop-filter: blur(8px); border-bottom: 1px solid var(--soft); }
-  header .wrap { display: flex; align-items: center; gap: 12px; }
-  header img { width: 34px; height: 34px; border-radius: 9px; }
-  header b { font-size: 18px; letter-spacing: .04em; }
-  header nav { margin-left: auto; display: flex; gap: 16px; font-size: 14px; }
-  header nav a { color: var(--muted); text-decoration: none; }
-  .btn { display: inline-block; padding: 13px 22px; border-radius: 4px; font-weight: 800; text-decoration: none; letter-spacing: .05em; border: 1px solid #7dd3fc; color: #fff; background: linear-gradient(180deg,#0ea5e9,#1d4ed8); box-shadow: 0 0 18px rgba(56,189,248,.45); }
-  .btn.ghost { background: transparent; border-color: var(--line); box-shadow: none; color: var(--acc2); }
-  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 64px 0 40px; }
-  .tag { display: inline-block; border: 1px solid var(--line); color: var(--acc2); font-size: 13px; letter-spacing: .35em; padding: 4px 12px; margin-bottom: 18px; }
-  h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.15; margin: 0; text-shadow: 0 0 24px rgba(56,189,248,.45); }
-  h1 span { color: var(--acc2); }
-  .lead { color: var(--muted); font-size: 18px; margin: 18px 0 28px; }
-  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
-  .phone { justify-self: center; width: min(300px, 80vw); border-radius: 36px; padding: 10px; background: #0b1324; border: 1px solid var(--line); box-shadow: 0 0 50px rgba(56,189,248,.25); }
-  .phone img { width: 100%; display: block; border-radius: 28px; }
-  section { padding: 56px 0; }
-  h2 { font-size: 30px; margin: 0 0 8px; }
-  .sub { color: var(--muted); margin: 0 0 28px; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .card { position: relative; padding: 22px; background: var(--panel); border: 1px solid var(--soft); border-radius: 4px; }
-  .card:before, .card:after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--acc); }
-  .card:before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
-  .card:after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
-  .card h3 { margin: 6px 0; font-size: 19px; }
-  .card p { margin: 0; color: var(--muted); font-size: 15px; }
-  .icon { font-size: 26px; color: var(--acc2); text-shadow: 0 0 12px rgba(56,189,248,.8); }
-  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .shots figure { margin: 0; }
-  .shots img { width: 100%; border-radius: 18px; border: 1px solid var(--soft); }
-  .shots figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 6px; }
-  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .steps .card { counter-increment: s; }
-  .steps .card h3:before { content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border: 1px solid var(--acc); color: var(--acc2); font-size: 15px; }
-  .ranks { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-  .ranks span { font-weight: 900; font-size: 22px; width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line); background: rgba(7,16,33,.7); }
-  .ranks span:last-child { color: var(--gold); border-color: var(--gold); box-shadow: 0 0 16px rgba(251,191,36,.5); }
-  form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  input { flex: 1; min-width: 220px; padding: 13px 14px; border-radius: 4px; border: 1px solid var(--line); background: rgba(3,6,13,.8); color: var(--text); font: inherit; }
-  #msg { margin-top: 10px; color: var(--acc2); min-height: 24px; }
-  footer { padding: 36px 0 calc(36px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 13px; border-top: 1px solid var(--soft); }
-  @media (max-width: 820px) {
-    .hero { grid-template-columns: 1fr; padding-top: 36px; }
-    .grid, .steps { grid-template-columns: 1fr; }
-    .shots { grid-template-columns: repeat(2, 1fr); }
-    header nav a.hide-sm { display: none; }
-  }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 20px; line-height: 1.7; font-family: 'Noto Sans TC', system-ui, -apple-system, 'PingFang TC', sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 800; }
+  .brand img { width: 52px; height: 52px; border-radius: 14px; }
+  h1 { font-size: clamp(38px, 11vw, 56px); line-height: 1.25; margin: 28px 0 12px; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 28px; line-height: 1.4; margin: 48px 0 14px; }
+  h3 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  a { color: var(--accent-2); }
+  .btn { display: block; min-height: 60px; padding: 14px 20px; margin-top: 14px; border-radius: 16px; border: 2px solid var(--accent); background: var(--accent); color: #fff; font-size: 22px; font-weight: 800; text-align: center; text-decoration: none; }
+  .btn.ghost { background: #fff; color: var(--accent-2); border-color: #d9c9b3; }
+  .btn:focus-visible, a:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+  .card { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 12px 0; }
+  .card p { margin: 0; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: start; }
+  ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fde7d3; color: var(--accent-2); font-size: 24px; font-weight: 800; }
+  .shot { display: block; width: min(300px, 80vw); height: auto; margin: 28px auto 8px; border: 2px solid var(--line); border-radius: 28px; }
+  .cap { text-align: center; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 2px solid var(--line); font-size: 18px; color: var(--muted); }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <img src="/icons/default-180.png?v=5" alt="" />
-    <b>健運動</b>
-    <nav>
-      <a class="hide-sm" href="#features">功能</a>
-      <a class="hide-sm" href="#how">怎麼開始</a>
-      <a href="/guide.html">安裝教學</a>
-    </nav>
-  </div>
-</header>
+<div class="wrap">
+  <header class="brand"><img src="/icons/default-180.png?v=5" alt="" />健運動</header>
 
-<main class="wrap">
-  <div class="hero">
-    <div>
-      <div class="tag">! SYSTEM</div>
-      <h1>把人生變成<br /><span>一場升級遊戲</span></h1>
-      <p class="lead">每天完成任務、累積經驗值、提升五大屬性。<br />66 天覺醒挑戰，從 E 級獵人一路升到 S 級。</p>
-      <div class="cta">
-        <a class="btn" href="/">免費開始覺醒</a>
-        <a class="btn ghost" href="/guide.html">加入手機主畫面</a>
-      </div>
-    </div>
-    <div class="phone"><img src="/img/shot-quests.jpg" alt="健運動 每日任務畫面：角色卡、等級、五大屬性與今日任務" /></div>
-  </div>
+  <main>
+    <h1>陪你動，<br /><span>再青春。</span></h1>
+    <p>一個人很難一直動下去。<br />健運動陪您生活中的每一天。</p>
+    <a class="btn" href="/">開始使用</a>
 
-  <section id="features">
-    <h2>你的人生，有了狀態視窗</h2>
-    <p class="sub">每一個小習慣，都會變成看得見的成長。</p>
-    <div class="grid">
-      <div class="card"><div class="icon">⚔</div><h3>每日任務</h3><p>起床、喝水、跑步、閱讀……自訂難度與頻率。可以打勾、記錄數量、部分完成，右滑就完成。</p></div>
-      <div class="card"><div class="icon">▲</div><h3>XP、等級與段位</h3><p>依難度和完成度給經驗值。自信、專注、紀律、力量、智慧五大屬性一起成長。</p></div>
-      <div class="card"><div class="icon">◈</div><h3>66 天旅程</h3><p>8 個章節：黎明、崛起、王牌、高峰、巔峰、英勇、永恆、傳奇。洞察頁看完成率與每個習慣的進步。</p></div>
-      <div class="card"><div class="icon">▦</div><h3>內建工具</h3><p>鍛煉追蹤（40 個動作）、專注計時器（背景音、專注鎖定）、日記（心情、照片、語音）。用完自動打勾任務。</p></div>
-      <div class="card"><div class="icon">⛉</div><h3>23 個成就</h3><p>連續天數、全數完成、升級、專注時數……解鎖原創徽章並拿額外 XP。</p></div>
-      <div class="card"><div class="icon">🔔</div><h3>每日提醒</h3><p>每天固定時間在鎖定畫面提醒你今天的任務和連續天數，跟一般 App 的通知一樣。</p></div>
-    </div>
-  </section>
+    <img class="shot" src="/img/about-today.jpg" width="390" height="844" alt="健運動的「今天」畫面，有運動、伸展等活動，做完按打勾" />
+    <p class="muted cap">做完一項，就打一個勾。</p>
 
-  <section>
-    <h2>看看畫面</h2>
-    <p class="sub">深色系統視窗風格，為手機設計。</p>
-    <div class="shots">
-      <figure><img loading="lazy" src="/img/shot-quests.jpg" alt="每日任務" /><figcaption>每日任務</figcaption></figure>
-      <figure><img loading="lazy" src="/img/shot-insights.jpg" alt="洞察：66 天旅程與完成率" /><figcaption>洞察</figcaption></figure>
-      <figure><img loading="lazy" src="/img/shot-achievements.jpg" alt="成就圖鑑" /><figcaption>成就</figcaption></figure>
-      <figure><img loading="lazy" src="/img/shot-tools.jpg" alt="工具：鍛煉、專注、日記" /><figcaption>工具</figcaption></figure>
-    </div>
-  </section>
+    <h2>每天十分鐘，身體會記得</h2>
+    <div class="card"><h3>🏃 動作簡單</h3><p>運動、伸展自己選，坐著也能做。有影片可以跟著做。</p></div>
+    <div class="card"><h3>✅ 看得見的紀錄</h3><p>做完按一下，就記下來。哪一天有動，一看就知道。</p></div>
+    <div class="card"><h3>🏅 大家一起動</h3><p>2027 年 1 月開始，每個月有運動排行榜，前三名有獎品。</p></div>
+    <div class="card"><h3>📖 健康資訊</h3><p>兩、三分鐘就看完的短文：怎麼吃、怎麼防跌倒、膝蓋痛怎麼動。</p></div>
 
-  <section>
-    <h2>獵人段位</h2>
-    <p class="sub">等級到了就晉升，看你能走到哪裡。</p>
-    <div class="ranks"><span>E</span><span>D</span><span>C</span><span>B</span><span>A</span><span>S</span></div>
-  </section>
+    <h2>三步就開始</h2>
+    <ol class="steps">
+      <li class="card"><div><h3>登入</h3><p>按「開始使用」，照著畫面登入。</p></div></li>
+      <li class="card"><div><h3>動十分鐘</h3><p>選一個動作，慢慢做。頭暈或胸口不舒服，請先停下來。</p></div></li>
+      <li class="card"><div><h3>打勾</h3><p>做完按打勾，明天再來。</p></div></li>
+    </ol>
+    <a class="btn" href="/">開始使用</a>
+    <a class="btn ghost" href="/guide.html">放到手機桌面的教學</a>
 
-  <section id="how">
-    <h2>三步開始</h2>
-    <p class="sub">不用下載，免費使用。</p>
-    <div class="steps">
-      <div class="card"><h3>打開網址</h3><p>用 Safari（iPhone）或 Chrome（Android）開啟 <a href="/">rediscovery.web.app</a>，Google 或 Email 登入。</p></div>
-      <div class="card"><h3>完成覺醒</h3><p>回答 5 題能力檢測，決定初始屬性，挑選你的每日任務。</p></div>
-      <div class="card"><h3>加入主畫面</h3><p>加到手機主畫面、開啟每日提醒，就像一般 App。<a href="/guide.html">看圖解教學</a></p></div>
-    </div>
-  </section>
+    <h2>我們是誰</h2>
+    <p>健運動從 2026 年 1 月開始。帶運動的青年走進社區據點，陪長輩一起動。</p>
+    <p>據點負責一堂課，健運動陪您其他的每一天。</p>
+    <p class="muted">支持單位：社團法人中華長照協會、賦優適能、iCare Cafe 長照咖啡館</p>
+    <p><a href="https://lucassuc.github.io/senior-fitness/">看更多健運動的活動和影片</a></p>
+  </main>
 
-  <section id="waitlist">
-    <h2>搶先知道新功能</h2>
-    <p class="sub">好友與賽季排行榜、呼吸與冥想、卡路里、健康資訊庫，以及 Pro 方案正在準備中。留下 Email，推出時第一個通知你。</p>
-    <form id="wl">
-      <input type="email" name="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email" />
-      <button class="btn" type="submit">通知我</button>
-    </form>
-    <div id="msg" role="status"></div>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">© 2026 健運動 Team・<a href="/">開始使用</a>・<a href="/guide.html">安裝教學</a></div>
-</footer>
-
-<script>
-  document.getElementById('wl').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = document.getElementById('msg');
-    const email = e.target.email.value.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) { msg.textContent = '請輸入正確的 Email'; return; }
-    msg.textContent = '送出中…';
-    try {
-      const r = await fetch('https://firestore.googleapis.com/v1/projects/rediscovery-c26c8/databases/(default)/documents/waitlist?key=AIzaSyCJRWjiW8XmPFTevNp2r_9lUFNeHsoAC4k', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields: { email: { stringValue: email }, at: { integerValue: String(Date.now()) }, source: { stringValue: 'about' } } }),
-      });
-      if (!r.ok) throw new Error(r.status);
-      msg.textContent = '收到了！新功能推出時會通知你。';
-      e.target.reset();
-    } catch {
-      msg.textContent = '送出失敗，請稍後再試。';
-    }
-  });
-</script>
+  <footer>健運動的內容不能代替醫師的診斷。身體不舒服，請先看醫師。<br />© 2026 健運動</footer>
+</div>
 </body>
 </html>

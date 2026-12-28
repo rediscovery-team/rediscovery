@@ -71,6 +71,8 @@ export function nextMoves(
   p: Pick<Profile, 'moves'>, date: string, doneNow: MovesBy, applied: Partial<MovesBy>, appliedTotal?: number,
 ): { id: string; count: number } & MovesBy {
   const month = date.slice(0, 7);
+  // 已經進到新的月份，才補上個月最後幾天的紀錄：不能把新月份的次數蓋掉
+  if (p.moves && p.moves.id > month) return { id: p.moves.id, count: p.moves.count, ...monthMovesBy(p, p.moves.id) };
   if (month < MOVES_START) return { id: month, count: 0, ex: 0, relax: 0, ch: 0 };
   const old = monthMovesBy(p, month);
   const by = {} as MovesBy;

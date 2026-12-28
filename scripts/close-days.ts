@@ -7,6 +7,7 @@ import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import type { DayLog, Profile, Quest } from '../src/game.ts';
 import { closeDay } from '../src/closeDay.ts';
+import { removedIds } from '../src/dayApply.ts';
 import { DEFAULT_TZ, zonedParts } from '../src/reminder.ts';
 
 const ONLY_UID = process.env.ONLY_UID?.trim() || '';
@@ -31,7 +32,11 @@ async function main() {
           const qSnap = await tx.get(u.ref.collection('quests').where('active', '==', true));
           const day = dSnap.data() as DayLog | undefined;
           if (!day || day.settled) return;
-          const quests = qSnap.docs.map((q) => ({ ...(q.data() as Quest), id: q.id }));
+          const active = qSnap.docs.map((q) => ({ ...(q.data() as Quest), id: q.id }));
+          // 那天有做、後來拿掉的活動也要算，不然半夜會把分數收回去
+          const gone = removedIds(active, day.entries).map((id) => u.ref.collection('quests').doc(id));
+          const goneSnaps = gone.length ? await tx.getAll(...gone) : [];
+          const quests = [...active, ...goneSnaps.filter((q) => q.exists).map((q) => ({ ...(q.data() as Quest), id: q.id, active: false }))];
           const { profilePatch, dayDoc, questPatches } = closeDay(pSnap.data() as Profile, day, quests, date, true);
           for (const q of questPatches) tx.update(u.ref.collection('quests').doc(q.id), q.patch);
           tx.update(u.ref, profilePatch);

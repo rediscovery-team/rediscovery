@@ -44,6 +44,7 @@ export interface Quest {
   weekKey: string | null;
   weekCount: number;
   fixed?: boolean; // 固定活動（運動、伸展）：不能修改或拿掉
+  adjustedAt?: number; // 上次照「建議」調整的時間：之後從這天重新算完成率，不會馬上又叫人再改一次
 }
 
 export interface DayEntry {
@@ -63,6 +64,12 @@ export interface DayLog {
   movesByApplied?: { ex: number; relax: number; ch: number }; // 同上，分運動／放鬆／週挑戰
   statsApplied?: Partial<Stats>;
   crystalsApplied?: number;
+  /** 這一天結算過了（之後補上離線紀錄重算時，結算天數不重複加） */
+  closedOnce?: boolean;
+  /** 這一天第一次「全部完成」時清單上的活動：之後又加了新活動，已經拿到的加分也不會收回去 */
+  clearedWith?: string[];
+  /** 沒有網路時打的勾：紀錄已經存了，但還沒加分；連上網路後補算（算完這個欄位就會消失） */
+  pendingApply?: boolean;
 }
 
 export interface Profile {
@@ -130,6 +137,19 @@ export interface Penalty {
   from: string; // 因為哪一天沒做完
   task: string;
   done: boolean;
+}
+
+// ---------- 名字 ----------
+
+export const NAME_MAX = 20;
+/** 名字最多 20 個字（第一次設定和「設定」頁一樣）；不會把表情符號切成一半 */
+export function cleanName(raw: string): string {
+  let out = '';
+  for (const c of raw.trim()) {
+    if (out.length + c.length > NAME_MAX) break;
+    out += c;
+  }
+  return out.trim();
 }
 
 // ---------- 日期 ----------
@@ -222,37 +242,60 @@ export interface SettleResult {
   ratios: Record<string, number>;
 }
 
-export function settleDay(quests: Quest[], entries: Record<string, DayEntry>): SettleResult {
+/**
+ * 一天的成績。quests 可以包含「後來拿掉的活動」（active = false）：
+ * 那天有做就照樣算分（拿掉活動不會把已經拿到的分數收回去），但不影響「全部完成」。
+ * cleared（day.clearedWith）：當天已經全部做完過，後來才又加了新活動。
+ * 原本那幾項都還是做完的，就仍然算「全部完成」，不會因為多加、多做一項反而被扣分。
+ */
+export function settleDay(quests: Quest[], entries: Record<string, DayEntry>, cleared: string[] = []): SettleResult {
   let xp = 0;
   const statGains: Partial<Stats> = {};
   const ratios: Record<string, number> = {};
-  let allClear = quests.length > 0;
+  let allClear = quests.some((q) => q.active !== false);
 
   for (const q of quests) {
+    const removed = q.active === false;
+    if (removed && !entries[q.id]) continue;
     const ratio = completionRatio(q, entries[q.id]);
     ratios[q.id] = ratio;
-    if (ratio < 1) allClear = false;
+    if (ratio < 1 && !removed) allClear = false;
     if (ratio <= 0) continue;
     xp += Math.round(XP_BY_DIFFICULTY[q.difficulty] * ratio);
     const gain = Math.round(STAT_BY_DIFFICULTY[q.difficulty] * ratio * 10) / 10;
     statGains[q.attr] = Math.round(((statGains[q.attr] ?? 0) + gain) * 10) / 10;
   }
+  if (!allClear && cleared.length > 0) allClear = cleared.every((id) => (ratios[id] ?? 0) >= 1);
   if (allClear) xp += ALL_CLEAR_BONUS;
   return { xp, statGains, allClear, ratios };
 }
 
-/** 任務層級的連續紀錄：兩次完成的間隔不超過 ceil(7 / 每週次數) 天就算連續 */
+/** 補記比較早的日子（例如沒網路時的紀錄晚一點才送到）；差太多天就當作手機日期曾經設錯，照一般規則算 */
+function isLate(last: string | null | undefined, date: string): boolean {
+  return !!last && last > date && daysBetween(date, last) <= 31;
+}
+
+/**
+ * 任務層級的連續紀錄：兩次完成的間隔不超過 ceil(7 / 每週次數) 天就算連續。
+ * again = 這一天以前結算過、後來補上離線紀錄又算一次
+ */
 export function nextQuestState(
   q: Pick<Quest, 'freqPerWeek' | 'streak' | 'bestStreak' | 'lastDoneDate' | 'weekKey' | 'weekCount'>,
   date: string,
   ratio: number,
+  again = false,
 ) {
   const wk = weekKey(date);
   let weekCount = q.weekKey === wk ? q.weekCount : 0;
   let { streak, bestStreak, lastDoneDate } = q;
+  // 補記比較早的日子：不動後來的連續紀錄，同一週才多算 1 次（以前結算過的不知道算過沒，就不加）
+  if (isLate(lastDoneDate, date) || isLate(q.weekKey, wk)) {
+    const add = ratio >= 1 && q.weekKey === wk && !again;
+    return { streak, bestStreak, lastDoneDate, weekKey: q.weekKey, weekCount: q.weekCount + (add ? 1 : 0) };
+  }
 
   if (ratio >= 1) {
-    weekCount += 1;
+    if (lastDoneDate !== date) weekCount += 1; // 同一天重算，不重複加
     const maxGap = Math.ceil(7 / Math.max(1, Math.min(7, q.freqPerWeek)));
     if (lastDoneDate && daysBetween(lastDoneDate, date) >= 1 && daysBetween(lastDoneDate, date) <= maxGap) {
       streak += 1;
@@ -272,12 +315,19 @@ export function nextDayStreak(
   active: boolean,
 ) {
   if (!active) return { dayStreak: p.dayStreak, bestDayStreak: p.bestDayStreak, lastActiveDate: p.lastActiveDate, activeDates: p.activeDates };
-  let dayStreak = p.dayStreak;
-  if (p.lastActiveDate === addDays(date, -1)) dayStreak += 1;
-  else if (p.lastActiveDate !== date) dayStreak = 1;
   const activeDates = Array.from(new Set([...(p.activeDates ?? []), date]))
     .sort()
     .slice(-66);
+  let dayStreak = p.dayStreak;
+  if (isLate(p.lastActiveDate, date)) {
+    // 補記比較早的日子：剛好把中斷的地方接起來，連續天數就跟著變長
+    let run = 0;
+    for (let d = p.lastActiveDate as string; activeDates.includes(d); d = addDays(d, -1)) run += 1;
+    dayStreak = Math.max(dayStreak, run);
+    return { dayStreak, bestDayStreak: Math.max(p.bestDayStreak, dayStreak), lastActiveDate: p.lastActiveDate, activeDates };
+  }
+  if (p.lastActiveDate === addDays(date, -1)) dayStreak += 1;
+  else if (p.lastActiveDate !== date) dayStreak = 1;
   return {
     dayStreak,
     bestDayStreak: Math.max(p.bestDayStreak, dayStreak),
@@ -286,11 +336,34 @@ export function nextDayStreak(
   };
 }
 
-/** 使用者忘了結算時，連續天數只算到昨天為止 */
-export function liveDayStreak(p: Pick<Profile, 'dayStreak' | 'lastActiveDate'>, today: string): number {
-  if (!p.lastActiveDate) return 0;
-  const gap = daysBetween(p.lastActiveDate, today);
-  return gap <= 1 ? p.dayStreak : 0;
+/**
+ * 現在的連續天數：紀錄每天半夜才結算，所以 profile 裡只算到昨天。
+ * doneToday = 今天已經做了至少一項 → 先把今天算進去（不用等到明天才看到 +1）。
+ */
+export function liveDayStreak(p: Pick<Profile, 'dayStreak' | 'lastActiveDate'>, today: string, doneToday = false): number {
+  const gap = p.lastActiveDate ? daysBetween(p.lastActiveDate, today) : Infinity;
+  const base = gap <= 1 ? p.dayStreak : 0;
+  return doneToday && gap >= 1 ? base + 1 : base;
+}
+
+/** 這一天有沒有做任何一項（做一點也算），和半夜結算連續天數的標準一樣 */
+export function anyDone(quests: Pick<Quest, 'id' | 'target'>[], entries: Record<string, DayEntry>): boolean {
+  return quests.some((q) => completionRatio(q, entries[q.id]) > 0);
+}
+
+/**
+ * 活動卡上的「連續」和「本週 x/7」：quest 裡只算到昨天（半夜結算才更新），
+ * 今天做完了就先把今天算進去；已經斷掉的連續不再顯示。
+ */
+export function liveQuestState(
+  q: Pick<Quest, 'freqPerWeek' | 'streak' | 'bestStreak' | 'lastDoneDate' | 'weekKey' | 'weekCount'>,
+  today: string,
+  doneToday: boolean,
+): { streak: number; weekCount: number } {
+  if (doneToday) return nextQuestState(q, today, 1);
+  const maxGap = Math.ceil(7 / Math.max(1, Math.min(7, q.freqPerWeek)));
+  const alive = !!q.lastDoneDate && daysBetween(q.lastDoneDate, today) <= maxGap;
+  return { streak: alive ? q.streak : 0, weekCount: q.weekKey === weekKey(today) ? q.weekCount : 0 };
 }
 
 export function addStats(base: Stats, gains: Partial<Stats>): Stats {

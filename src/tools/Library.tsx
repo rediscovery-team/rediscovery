@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { ARTICLES, CATEGORIES, articlesIn, latestArticles, visibleCategories, type Article, type Category } from '../library';
 import { isElder } from '../elder';
 
@@ -17,8 +17,9 @@ export default function Library({ onBack, onExercise }: { onBack: () => void; on
   const elder = isElder();
   const [cat, setCat] = useState<Category | null>(null);
   const [art, setArt] = useState<Article | null>(null);
+  // 打開文章、換分類都從最上面開始看
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [cat, art]);
 
-  const go = (fn: () => void) => { fn(); window.scrollTo(0, 0); };
   const iconOf = (c: Category) => (elder ? c.elderIcon : c.icon);
   const colorOf = (c: Category) => (elder ? c.elderColor : c.color);
 
@@ -27,7 +28,7 @@ export default function Library({ onBack, onExercise }: { onBack: () => void; on
     return (
       <div className="stack article" style={{ marginTop: 12 }}>
         <div className="row">
-          <button className="icon-btn" onClick={() => go(() => setArt(null))} aria-label="返回">‹</button>
+          <button className="icon-btn" onClick={() => setArt(null)} aria-label="返回">‹</button>
           <span className="small muted" style={{ marginLeft: 6 }}>{artCat?.name}</span>
         </div>
         <h1 style={{ fontSize: 26, margin: '4px 0' }}>{art.title}</h1>
@@ -90,14 +91,14 @@ export default function Library({ onBack, onExercise }: { onBack: () => void; on
     return (
       <div className="stack" style={{ marginTop: 12 }}>
         <div className="row">
-          <button className="icon-btn" onClick={() => go(() => setCat(null))} aria-label="返回">‹</button>
+          <button className="icon-btn" onClick={() => setCat(null)} aria-label="返回">‹</button>
           <div style={{ fontSize: 24, fontWeight: 900, marginLeft: 6, color: colorOf(cat) }}>{iconOf(cat)} {cat.name}</div>
         </div>
         {list.length === 0 ? (
           <div className="empty">{elder ? '文章正在準備，很快就會上架。' : '這個分類的文章正在準備中，敬請期待。'}</div>
         ) : (
           list.map((a) => (
-            <ArticleButton key={a.id} a={a} onClick={() => go(() => setArt(a))} />
+            <ArticleButton key={a.id} a={a} onClick={() => setArt(a)} />
           ))
         )}
         {cat.id === 'exercise' && onExercise && (
@@ -118,7 +119,7 @@ export default function Library({ onBack, onExercise }: { onBack: () => void; on
         {visibleCategories().map((c) => {
           const count = articlesIn(c.id).length;
           return (
-            <button key={c.id} className="lib-cat" onClick={() => go(() => setCat(c))}>
+            <button key={c.id} className="lib-cat" onClick={() => setCat(c)}>
               <span className="lib-cat-icon" aria-hidden="true">{c.elderIcon}</span>
               <span className="grow">
                 <b style={{ color: c.elderColor }}>{c.name}</b>
@@ -129,7 +130,7 @@ export default function Library({ onBack, onExercise }: { onBack: () => void; on
           );
         })}
         {ARTICLES.length > 0 && <h2 className="list-head">最新文章</h2>}
-        {latestArticles(2).map((a) => <ArticleButton key={a.id} a={a} onClick={() => go(() => setArt(a))} />)}
+        {latestArticles(2).map((a) => <ArticleButton key={a.id} a={a} onClick={() => setArt(a)} />)}
       </div>
     );
   }

@@ -3,7 +3,7 @@ import { getMessaging, getToken, deleteToken, isSupported } from 'firebase/messa
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { app, db } from './firebase';
 import { isStandalone, platform } from './homeIcon';
-import { DEFAULT_TZ } from './reminder';
+import { DEFAULT_TZ, TEST_MESSAGE } from './reminder';
 
 // Firebase Console → 專案設定 → Cloud Messaging → 網路推播憑證（公開金鑰，可放前端）
 export const VAPID_KEY = 'BEVTFsdzkC4AXP0aWcDd_7DzmrXu84zDpgWjTD_BSCejDDAkRBAaEcy7F40l7Anw0D4Xvjk9nwQbqN2ja-00PrY';
@@ -65,19 +65,21 @@ export async function enablePush(uid: string): Promise<PushState> {
   return 'on';
 }
 
+/** 這台手機不再收這個帳號的提醒（關閉提醒、登出時用） */
 export async function disablePush(uid: string) {
   const token = localStorage.getItem(TOKEN_KEY);
-  if (token) await deleteDoc(doc(db, 'users', uid, 'pushTokens', token)).catch(() => {});
-  await deleteToken(getMessaging(app)).catch(() => {});
+  if (!token) return; // 沒開過通知；LINE 等瀏覽器裡叫 getMessaging 會出錯
   localStorage.removeItem(TOKEN_KEY);
+  await deleteDoc(doc(db, 'users', uid, 'pushTokens', token)).catch(() => {});
+  await deleteToken(getMessaging(app)).catch(() => {});
 }
 
 /** 在這台手機上立刻顯示一則通知，確認通知會出現在鎖定畫面／通知中心 */
 export async function testNotification() {
   const reg = await swRegistration();
   await navigator.serviceWorker.ready;
-  await reg.showNotification('測試通知', {
-    body: '通知設定成功！每天會在你設定的時間提醒您今天的活動。',
+  await reg.showNotification(TEST_MESSAGE.title, {
+    body: TEST_MESSAGE.body,
     icon: '/icons/default-180.png?v=5',
     badge: '/icons/default-180.png?v=5',
     data: { link: '/' },

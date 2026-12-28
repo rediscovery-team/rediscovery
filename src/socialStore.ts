@@ -1,78 +1,22 @@
 // 好友、排行榜、動態牆的資料存取
 import { useEffect, useState } from 'react';
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, type Query,
+  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, type Query,
   updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { IS_DAILYTEN } from './site';
-import { isLiveWindow, type BoardEntry, type BoardsDoc } from './boards';
-import { levelInfo, rankOf, todayKey, type Profile } from './game';
-import { jobOf } from './insights';
-import { seasonField, seasonId, seasonXp } from './season';
-import { monthMoves, monthMovesBy, movesByField, movesField } from './moves';
+import { isLiveWindow, totalOf, type BoardEntry, type BoardsDoc, type MovesTotal } from './boards';
+import { todayKey, type Profile } from './game';
+import { seasonField } from './season';
+import { movesField } from './moves';
+import type { PublicProfile } from './publicProfile';
 import { makeFriendCode } from './social';
 import { inboxRef } from './store';
 
-export interface PublicProfile {
-  uid: string;
-  name: string;
-  avatar: string;
-  frame?: string;
-  level: number;
-  rank: string;
-  job: string;
-  xp: number;
-  dayStreak: number;
-  lastActiveDate: string | null;
-  activeDates: string[];
-  friendCode: string;
-  seasonId: string;
-  seasonXp: number;
-  division: number;
-  updatedAt: number;
-  [season: `season_${string}`]: number;
-}
+export type { PublicProfile } from './publicProfile';
 
 const pubRef = (uid: string) => doc(db, 'publicProfiles', uid);
-
-/** 公開資料：好友、排行榜看得到的部分。只在有變化時寫入。 */
-export function publicOf(uid: string, p: Profile): Omit<PublicProfile, 'updatedAt'> {
-  const level = levelInfo(p.xp).level;
-  const sid = p.season?.id ?? seasonId();
-  const sxp = seasonXp(p);
-  return {
-    uid,
-    name: p.name,
-    avatar: p.avatar,
-    ...(p.frame ? { frame: p.frame } : {}),
-    level,
-    rank: rankOf(level),
-    job: jobOf(p.stats).name,
-    xp: p.xp,
-    dayStreak: p.dayStreak,
-    lastActiveDate: p.lastActiveDate,
-    activeDates: (p.activeDates ?? []).slice(-66),
-    friendCode: p.friendCode ?? '',
-    seasonId: sid,
-    seasonXp: sxp,
-    division: p.season?.division ?? 0,
-    [seasonField(sid)]: sxp,
-    [movesField(seasonId())]: monthMoves(p, seasonId()),
-    [movesByField(seasonId())]: monthMovesBy(p, seasonId()),
-  };
-}
-
-let lastSynced = '';
-export async function syncPublic(uid: string, p: Profile) {
-  if (!p.friendCode) return;
-  const data = publicOf(uid, p);
-  const key = JSON.stringify(data);
-  if (key === lastSynced) return;
-  lastSynced = key;
-  // merge：保留以前月份的排行榜欄位（每月公布上個月結果要用）；拿掉的頭像外框要刪掉
-  await setDoc(pubRef(uid), { ...data, ...('frame' in data ? {} : { frame: deleteField() }), updatedAt: Date.now() }, { merge: true });
-}
 
 /** 第一次使用好友功能時給一組不重複的好友代碼 */
 export async function ensureFriendCode(uid: string, p: Profile): Promise<string> {
@@ -181,21 +125,21 @@ function liveNow(): boolean {
  * 排行榜：平常讀後台每 30 分鐘算好的 leaderboards/{site}（一份文件，省讀取）；
  * 月結算前 1 小時、或快取還沒有這個月的資料時，才直接查 publicProfiles（即時）。
  */
-function useBoard(pick: (d: BoardsDoc) => PublicProfile[] | null, liveQuery: () => Query, liveFilter: (p: PublicProfile) => boolean, dep: string) {
-  const [list, setList] = useState<PublicProfile[] | null>(null);
+function useBoard<T>(pick: (d: BoardsDoc) => T | null, liveQuery: () => Query, fromLive: (rows: PublicProfile[]) => T, dep: string): T | null {
+  const [board, setBoard] = useState<T | null>(null);
   useEffect(() => {
     let unsub = () => {};
     const goLive = () => {
       unsub();
       unsub = onSnapshot(liveQuery(), (s) =>
-        setList(s.docs.map((d) => d.data() as PublicProfile).filter((p) => sameSite(p.uid) && liveFilter(p)).slice(0, BOARD_SIZE)),
-      () => setList([]));
+        setBoard(fromLive(s.docs.map((d) => d.data() as PublicProfile).filter((p) => sameSite(p.uid)))),
+      () => setBoard(fromLive([])));
     };
     if (liveNow()) goLive();
     else {
       unsub = onSnapshot(doc(db, 'leaderboards', IS_DAILYTEN ? 'dailyten' : 'rediscovery'), (s) => {
         const got = s.exists() ? pick(s.data() as BoardsDoc) : null;
-        if (got) setList(got);
+        if (got) setBoard(got);
         else goLive();
       }, () => goLive());
     }
@@ -204,26 +148,33 @@ function useBoard(pick: (d: BoardsDoc) => PublicProfile[] | null, liveQuery: () 
     return () => { clearInterval(t); unsub(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dep]);
-  return list;
+  return board;
 }
 
 const asPublic = (l: BoardEntry[]) => l as unknown as PublicProfile[];
 
 export function useLeaderboard(sid: string) {
-  return useBoard(
+  return useBoard<PublicProfile[]>(
     (d) => (d.month === sid ? asPublic(d.season) : null),
     () => query(collection(db, 'publicProfiles'), orderBy(seasonField(sid), 'desc'), limit(BOARD_FETCH)),
-    () => true,
+    (rows) => rows.slice(0, BOARD_SIZE),
     sid,
   );
 }
 
-/** 每月運動排行榜（前 100 名，0 分的不列） */
+/** rows：前 100 名（0 分的不列）；total：全部的人一起完成的次數 */
+export interface MovesBoardData { rows: PublicProfile[]; total: MovesTotal }
+
+/** 每月運動排行榜 */
 export function useMovesBoard(month: string) {
-  return useBoard(
-    (d) => (d.month === month ? asPublic(d.moves) : d.prev === month ? asPublic(d.movesPrev) : null),
+  const make = (list: BoardEntry[], total?: MovesTotal): MovesBoardData => ({ rows: asPublic(list), total: total ?? totalOf(list, month) });
+  return useBoard<MovesBoardData>(
+    (d) => (d.month === month ? make(d.moves, d.total) : d.prev === month ? make(d.movesPrev, d.totalPrev) : null),
     () => query(collection(db, 'publicProfiles'), orderBy(movesField(month), 'desc'), limit(BOARD_FETCH)),
-    (p) => ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0,
+    (rows) => {
+      const all = rows as unknown as Record<string, unknown>[];
+      return { rows: rows.filter((p) => ((p as unknown as Record<string, number>)[movesField(month)] ?? 0) > 0).slice(0, BOARD_SIZE), total: totalOf(all, month) };
+    },
     month,
   );
 }

@@ -13,7 +13,7 @@ export default function HomeIconPicker({ onPicked, initial }: { onPicked?: (id: 
   const standalone = isStandalone();
   const os = platform();
 
-  useEffect(() => onInstallAvailable(() => setCanInstall(true)), []);
+  useEffect(() => { const off = onInstallAvailable(() => setCanInstall(true)); return () => { off(); }; }, []);
 
   function pick(id: HomeIconId) {
     setPicked(id);

@@ -1,4 +1,4 @@
-import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, weekKey, type DayEntry, type Quest } from '../game';
+import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, liveQuestState, type DayEntry, type Quest } from '../game';
 import { fmt } from '../data';
 import { useRef, useState, type TouchEvent } from 'react';
 import QuestArt from './QuestArt';
@@ -7,26 +7,36 @@ import { CHALLENGE_TITLE, RELAX_TITLE, isElder, openRelaxVideos } from '../elder
 const OPEN = -150; // 左滑後停住的位置（露出「部分完成／跳過」）
 const DONE = 90; // 右滑超過這個距離就完成
 
+/** 手指按的位置（滑動完成時沒有） */
+export type Tap = { clientX: number; clientY: number };
+
 interface Props {
   quest: Quest;
   entry?: DayEntry;
   date: string;
+  isToday: boolean;
   locked: boolean;
-  onCheck: () => void;
-  onPartial: () => void;
-  onSkip: () => void;
-  onUndo: () => void;
+  saving: boolean; // 正在存，先不能再按
+  onCheck: (tap?: Tap) => void;
+  onPartial: (tap?: Tap) => void;
+  onSkip: (tap?: Tap) => void;
+  onUndo: (tap?: Tap) => void;
   onEdit: () => void;
 }
 
-export default function QuestCard({ quest, entry, date, locked, onCheck, onPartial, onSkip, onUndo, onEdit }: Props) {
-  const status = entry?.status ?? 'pending';
+export default function QuestCard({ quest, entry, date, isToday, locked, saving, onCheck, onPartial, onSkip, onUndo, onEdit }: Props) {
   const ratio = completionRatio(quest, entry);
+  const status = ratio >= 1 ? 'done' : entry?.status ?? 'pending';
   const attr = ATTR_LABEL[quest.attr];
-  const weekCount = quest.weekKey === weekKey(date) ? quest.weekCount : 0;
+  // 本週次數、連續次數是「現在」的，看以前的日子時不顯示
+  const live = isToday ? liveQuestState(quest, date, ratio >= 1) : null;
   const progress = entry?.progress ?? 0;
   const elder = isElder();
-  const L = { partial: elder ? '做了一點' : '部分完成', skip: elder ? '今天休息' : '跳過', undo: elder ? '按錯了，改回還沒做' : '復原', edit: elder ? '修改' : '編輯' };
+  const L = {
+    partial: elder ? '做了一點' : '部分完成',
+    skip: progress > 0 ? '今天就到這裡' : elder ? '今天休息' : '跳過',
+    undo: elder ? '按錯了，改回還沒做' : '復原', edit: elder ? '修改' : '編輯',
+  };
 
   // 長輩版：不常用的按鈕（做了一點、今天休息、修改）收在「更多」裡，卡片只留打勾
   const [more, setMore] = useState(false);
@@ -37,7 +47,7 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
   const setDx = (v: number) => { dxRef.current = v; setDxState(v); };
   const [dragging, setDragging] = useState(false);
   const start = useRef<{ x: number; y: number; base: number; lock: 'x' | 'y' | null } | null>(null);
-  const canSwipe = !locked && status === 'pending';
+  const canSwipe = !locked && !saving && status === 'pending';
 
   function onTouchStart(e: TouchEvent) {
     if (!canSwipe) return;
@@ -70,7 +80,7 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
     } else if (dx < OPEN / 2) setDx(OPEN);
     else setDx(0);
   }
-  const close = (fn: () => void) => () => { setDx(0); fn(); };
+  const close = (fn: (tap?: Tap) => void) => (tap: Tap) => { setDx(0); fn(tap); };
 
   return (
     <div className="swipe-wrap">
@@ -85,7 +95,7 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
     <article
       className="quest"
       data-glyph={attr.short}
-      style={{ opacity: status === 'skipped' ? 0.55 : 1, transform: dx ? `translateX(${dx}px)` : undefined, transition: dragging ? 'none' : 'transform 0.2s ease' }}
+      style={{ opacity: status === 'skipped' ? (elder ? 0.8 : 0.55) : 1, transform: dx ? `translateX(${dx}px)` : undefined, transition: dragging ? 'none' : 'transform 0.2s ease' }}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
@@ -121,15 +131,15 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
           <div className="quest-meta">
             {elder ? (
               <>
-                {quest.freqPerWeek < 7 && <span>一週 {quest.freqPerWeek} 次，這週做了 {weekCount} 次</span>}
+                {quest.freqPerWeek < 7 && <span>一週 {quest.freqPerWeek} 次{live && `，這週做了 ${live.weekCount} 次`}</span>}
                 {quest.target && progress > 0 ? <span>目前 {fmt(progress)} {quest.unit}</span> : null}
               </>
             ) : (
               <>
                 <span style={{ color: attr.color }}>{attr.full}</span>
-                <span>⟳ {quest.freqPerWeek === 7 ? '每天' : `${quest.freqPerWeek}x/週`}・本週 {weekCount}/{quest.freqPerWeek}</span>
+                <span>⟳ {quest.freqPerWeek === 7 ? '每天' : `${quest.freqPerWeek}x/週`}{live && `・本週 ${live.weekCount}/${quest.freqPerWeek}`}</span>
                 <span>{DIFFICULTY_LABEL[quest.difficulty]}</span>
-                {quest.streak > 0 && <span style={{ color: '#fdba74' }}>🔥 {quest.streak}</span>}
+                {live && live.streak > 0 && <span style={{ color: 'var(--hot, #fdba74)' }}>🔥 {live.streak}</span>}
                 {quest.target ? <span className="num">{fmt(progress)} / {fmt(quest.target)} {quest.unit}</span> : null}
               </>
             )}
@@ -139,10 +149,11 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
         <button
           className={`check ${status === 'done' ? 'done' : ''}`}
           onClick={status === 'pending' ? onCheck : onUndo}
-          disabled={locked}
+          disabled={locked || saving}
+          aria-busy={saving}
           aria-label={status === 'pending' ? `完成 ${quest.title}` : elder ? `${quest.title} 改回還沒做` : `復原 ${quest.title}`}
         >
-          {status === 'done' ? '✓' : status === 'skipped' ? '—' : status === 'partial' ? '½' : quest.target ? '+' : '✓'}
+          {saving ? '…' : status === 'done' ? '✓' : status === 'skipped' ? '—' : status === 'partial' ? '½' : quest.target ? '+' : '✓'}
         </button>
       </div>
 
@@ -155,11 +166,11 @@ export default function QuestCard({ quest, entry, date, locked, onCheck, onParti
         <div className="quest-actions">
           {status === 'pending' ? (
             <>
-              {!quest.target && <button className="btn ghost sm" onClick={onPartial}>{L.partial}</button>}
-              <button className="btn ghost sm" onClick={onSkip}>{L.skip}</button>
+              {!quest.target && <button className="btn ghost sm" disabled={saving} onClick={onPartial}>{L.partial}</button>}
+              <button className="btn ghost sm" disabled={saving} onClick={onSkip}>{L.skip}</button>
             </>
           ) : (
-            <button className="btn ghost sm" onClick={onUndo}>{L.undo}</button>
+            <button className="btn ghost sm" disabled={saving} onClick={onUndo}>{L.undo}</button>
           )}
           <span className="grow" />
           {!quest.fixed && <button className="btn ghost sm" onClick={onEdit} aria-label={`${L.edit} ${quest.title}`}>{L.edit}</button>}

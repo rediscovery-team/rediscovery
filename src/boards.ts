@@ -17,7 +17,12 @@ export interface BoardsDoc {
   season: BoardEntry[]; // 本季（本月）有資料的人，依本季活力值
   moves: BoardEntry[]; // 本月運動排行榜（0 分不列）
   movesPrev: BoardEntry[]; // 上個月運動排行榜（每月公布結果用）
+  /** 全部的人一起完成的總次數（不是只加前 100 名） */
+  total?: MovesTotal;
+  totalPrev?: MovesTotal;
 }
+
+export type MovesTotal = { ex: number; relax: number; ch: number };
 
 export function siteOf(uid: string): Site {
   return uid.startsWith('line:') ? 'dailyten' : 'rediscovery';
@@ -44,6 +49,23 @@ export function compact(p: Record<string, unknown>, month: string): BoardEntry {
   return out as BoardEntry;
 }
 
+/** 大家的運動、放鬆、週挑戰次數加總 */
+export function totalOf(all: Record<string, unknown>[], month: string): MovesTotal {
+  const sum: MovesTotal = { ex: 0, relax: 0, ch: 0 };
+  for (const e of all) {
+    const by = e[key('movesBy', month)] as Partial<MovesTotal> | undefined;
+    sum.ex += by?.ex ?? 0;
+    sum.relax += by?.relax ?? 0;
+    sum.ch += by?.ch ?? 0;
+  }
+  return sum;
+}
+
+/** 名次：同分同名次（9、9、9、5 分 → 第 1、1、1、4 名），不會因為帳號順序讓同分的人有人拿金牌、有人拿銅牌 */
+export function ranksOf(scores: number[]): number[] {
+  return scores.map((s) => 1 + scores.filter((x) => x > s).length);
+}
+
 /** 從所有人的資料算出一個網站的排行榜 */
 export function buildBoards(all: BoardEntry[], site: Site, month: string, now: number): BoardsDoc {
   const prev = prevMonthOf(month);
@@ -60,6 +82,8 @@ export function buildBoards(all: BoardEntry[], site: Site, month: string, now: n
     season: top(key('season', month), false),
     moves: top(key('moves', month), true),
     movesPrev: top(key('moves', prev), true),
+    total: totalOf(mine, month),
+    totalPrev: totalOf(mine, prev),
   };
 }
 

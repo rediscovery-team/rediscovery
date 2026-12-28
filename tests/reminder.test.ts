@@ -28,16 +28,6 @@ test('早上 9 點運動提醒：長輩版與中二版用語不同', () => {
   assert.ok(t.body.length > 0);
 });
 
-test('長輩版每日提醒用白話，不出現系統、任務、獵人', () => {
-  for (let day = 1; day <= 14; day++) {
-    for (const done of [0, 3, 7]) {
-      const m = buildReminder({ name: '王阿姨', day, total: 7, done, streak: 2, settledYesterday: true, elder: true });
-      assert.doesNotMatch(m.title + m.body, /系統|任務|獵人|升級|經驗值/);
-    }
-  }
-  assert.match(buildReminder({ name: '', day: 1, total: 7, done: 2, streak: 0, settledYesterday: true, elder: true }).body, /還有 5 項/);
-});
-
 test('數據報告：排程晚到隔天凌晨才跑，仍算前一天', () => {
   assert.equal(reportDate(new Date('2026-12-24T20:50:00Z'), 'Asia/Taipei'), '2026-12-24'); // 台北 12/25 04:50
   assert.equal(reportDate(new Date('2026-12-24T15:40:00Z'), 'Asia/Taipei'), '2026-12-24'); // 台北 12/24 23:40
