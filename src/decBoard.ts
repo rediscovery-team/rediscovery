@@ -1,0 +1,34 @@
+// 2026 年 12 月英雄榜（KJ 2026-12-28）：12 月還是用 LINE 官方帳號按「運動紀錄」「拉伸紀錄」記分（存在 Notion），
+// App 從 2027/1/1 才開始計分，所以這個月直接放 Notion 本月英雄榜的數字。名字是 Notion 公開頁上已經遮過的「榜上名稱」。
+// 更新方法：照 Notion 英雄榜「本月」長條圖改 ROWS 和 DEC_UPDATED。
+import { ranksOf } from './boards.ts';
+import type { MovesBy } from './moves.ts';
+
+export const DEC_MONTH = '2026-12';
+/** 數字更新到哪一天（畫面上會顯示） */
+export const DEC_UPDATED = '12/28';
+
+/** 名字、運動、拉伸 */
+const ROWS: [string, number, number][] = [
+  ['黛Ｏ 주대화', 26, 27],
+  ['秋Ｏ', 28, 24],
+  ['陳Ｏ芳', 14, 27],
+  ['張Ｏ榛-新', 17, 17],
+  ['楊Ｏ銘', 27, 1],
+  ['Kim Shao 聿Ｏ', 15, 11],
+  ['梁Ｏ鐘', 9, 9],
+  ['蘇Ｏ華', 14, 0],
+  ['中和永恩丁中怡Ｏ任', 6, 7],
+  ['中華長照協會社工志工組黃Ｏ錦', 6, 7],
+  ['🌟凱Ｏ（KJ）☀️', 7, 5],
+  ['YU YU', 3, 5],
+  ['𝓛𝓾𝓬𝓪𝓼', 4, 3],
+];
+
+export interface DecRow { name: string; score: number; by: MovesBy; rank: number }
+
+export function decBoard(): DecRow[] {
+  const rows = ROWS.map(([name, ex, relax]) => ({ name, score: ex + relax, by: { ex, relax, ch: 0 } })).sort((a, b) => b.score - a.score);
+  const ranks = ranksOf(rows.map((r) => r.score));
+  return rows.map((r, i) => ({ ...r, rank: ranks[i] }));
+}
