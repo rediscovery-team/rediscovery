@@ -2,12 +2,13 @@ import { isElder } from '../elder';
 import type { Profile, Quest } from '../game';
 import { DIVISIONS, PROMOTE_AT, KEEP_AT, seasonDaysLeft, seasonId, seasonLabel, seasonXp, toPromote } from '../season';
 import { useLeaderboard, useMovesBoard, type PublicProfile } from '../socialStore';
-import { MOVES_START, MOVE_KINDS, MOVE_KIND_LABEL, monthMoves, monthMovesBy, movesByField, movesField, prevMonth, type MovesBy } from '../moves';
+import { MOVES_START, MOVE_KINDS, MOVE_KIND_LABEL, monthMoves, monthMovesBy, movesByField, movesField, prevMonth, type MoveKind, type MovesBy } from '../moves';
 import { ranksOf } from '../boards';
 import { IS_DAILYTEN } from '../site';
 import { prizesFor } from '../prizes';
 import { Avatar } from '../components/ui';
 import HeroChart from '../components/HeroChart';
+import { DEC_MONTH, DEC_UPDATED, decBoard } from '../decBoard';
 import Achievements from './Achievements';
 
 export type SeasonView = 'season' | 'achieve';
@@ -97,10 +98,10 @@ function SeasonBoard({ uid, profile }: { uid: string; profile: Profile }) {
 const MEDAL = ['🥇', '🥈', '🥉'];
 
 /** 每個人分數的組成：運動 12　放鬆 8　週挑戰 3 */
-function Parts({ by }: { by: Partial<MovesBy> | undefined }) {
+function Parts({ by, kinds = MOVE_KINDS }: { by: Partial<MovesBy> | undefined; kinds?: MoveKind[] }) {
   return (
     <div className="small muted moves-parts">
-      {MOVE_KINDS.map((k) => <span key={k}>{MOVE_KIND_LABEL[k]} {by?.[k] ?? 0}</span>)}
+      {kinds.map((k) => <span key={k}>{MOVE_KIND_LABEL[k]} {by?.[k] ?? 0}</span>)}
     </div>
   );
 }
@@ -151,6 +152,33 @@ function LastMonth({ month, blocked }: { month: string; blocked: Set<string> }) 
   );
 }
 
+/** 2026 年 12 月：App 還沒開始計分，放 LINE 官方帳號（Notion）的本月英雄榜 */
+const DEC_KINDS: MoveKind[] = ['ex', 'relax'];
+function DecemberBoard() {
+  const rows = decBoard();
+  return (
+    <section className="sys stack moves-board">
+      <div className="sys-title">12 月英雄榜</div>
+      <div className="small muted">
+        在 LINE 官方帳號按「運動紀錄」「拉伸紀錄」，每天各算 1 分。分數更新到 {DEC_UPDATED}。
+      </div>
+      <HeroChart kinds={DEC_KINDS} bars={rows.map((r) => ({ id: r.name, name: r.name, score: r.score, by: r.by, me: false }))} />
+      <div>
+        {rows.map((r) => (
+          <div key={r.name} className="list-row">
+            <span className={`rank-no ${r.rank <= 3 ? 'top' : ''}`} aria-label={`第 ${r.rank} 名`}>{r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</span>
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="ellipsis" style={{ fontWeight: 700 }}>{r.name}</div>
+              <Parts by={r.by} kinds={DEC_KINDS} />
+            </div>
+            <span className="num" style={{ fontWeight: 800 }}>{r.score} 分</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** 每月運動排行榜：運動、伸展（放鬆）、本週挑戰各一天最多 1 分，前三名有獎品 */
 function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
   // 還沒開始（2027/1/1 前）：先預告 1 月的排行榜
@@ -174,6 +202,7 @@ function MovesBoard({ uid, profile }: { uid: string; profile: Profile }) {
 
   return (
     <>
+    {seasonId() === DEC_MONTH && <DecemberBoard />}
     {!soon && last >= MOVES_START && <LastMonth month={last} blocked={blocked} />}
     <section className="sys stack moves-board">
       <div className="sys-title">{m} 月英雄榜{soon ? '（敬請期待）' : ''}</div>
