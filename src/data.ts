@@ -84,13 +84,22 @@ export const AWAKENING_QUESTIONS: { attr: Attr; q: string; options: [string, str
   { attr: 'con', q: '你對現在的自己有多滿意？', options: ['不太滿意', '普通', '滿意'] },
 ];
 
+/** 可以有小數的單位（1.5 升、0.5 份）；其他像分鐘、杯、次、首、步都是整數 */
+export function hasFraction(unit: string): boolean {
+  return /^(公?升|公?里|公?斤|台斤|小時|份|l|km|kg)$/i.test(unit.trim());
+}
+
 /** 依數量給 +/- 的間距 */
 export function stepFor(target: number | null, unit = ''): number {
   if (!target) return 1;
-  // 分鐘一次加減 1 分鐘，不要出現 0.25 分鐘（KJ 2026-12-21）
-  if (target <= 5 && unit !== '分鐘') return 0.25;
+  // 分鐘、杯、首這種數得出來的單位一次加減 1，不要出現 0.25 分鐘、2.75 首（KJ 2026-12-21）
+  if (target <= 5 && hasFraction(unit)) return 0.25;
   if (target <= 30) return 1;
-  return 5;
+  if (target <= 100) return 5;
+  // 數字很大（例如 3000 步）：大約 20 下以內就能調到
+  const base = 10 ** Math.floor(Math.log10(target / 20));
+  const n = target / 20 / base;
+  return base * (n >= 5 ? 5 : n >= 2 ? 2 : 1);
 }
 
 export function fmt(n: number): string {

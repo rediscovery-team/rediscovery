@@ -48,7 +48,7 @@ export default function StatusCard({ profile, onEditAvatar }: { profile: Profile
 }
 
 /** 長輩模式的首頁卡：問好、今天做了幾項、活力值與等級（不顯示段位、職業） */
-export function ElderStatus({ profile, done, total, streak, onEditAvatar }: { profile: Profile; done: number; total: number; streak: number; onEditAvatar?: () => void }) {
+export function ElderStatus({ profile, done, total, streak, isToday, onEditAvatar }: { profile: Profile; done: number; total: number; streak: number; isToday: boolean; onEditAvatar?: () => void }) {
   const { level, into, needed } = levelInfo(profile.xp);
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
@@ -64,7 +64,7 @@ export function ElderStatus({ profile, done, total, streak, onEditAvatar }: { pr
       </div>
       <div>
         <div className="row between" style={{ alignItems: 'baseline' }}>
-          <div style={{ fontSize: 22, fontWeight: 700 }}>今天完成 <span style={{ fontSize: 34, color: 'var(--accent)' }}>{done}</span> / {total} 項</div>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>{isToday ? '今天' : '這一天'}完成 <span style={{ fontSize: 34, color: 'var(--accent)' }}>{done}</span> / {total} 項</div>
         </div>
         <div className="elder-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
       </div>

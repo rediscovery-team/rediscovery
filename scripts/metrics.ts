@@ -35,7 +35,8 @@ async function main() {
     active.get(uid)!.add(d.id);
     if (!perDate.has(d.id)) perDate.set(d.id, new Set());
     perDate.get(d.id)!.add(uid);
-    if (week.includes(d.id)) {
+    // 還沒結算的那天（今天）紀錄裡只有做過的，沒做的還沒寫進去，算進來完成率會虛高
+    if (week.includes(d.id) && log.settled) {
       const list = Object.values(log.entries ?? {});
       entries += list.length;
       done += list.filter((e) => e.status === 'done').length + list.filter((e) => e.status === 'partial').length * 0.5;

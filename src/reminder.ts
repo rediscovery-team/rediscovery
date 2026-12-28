@@ -29,8 +29,10 @@ export interface ReminderInput {
   day: number; // 第幾天（1–66，超過也可）
   total: number; // 今天的任務數
   done: number; // 已完成（含部分完成）
+  rested?: number; // 今天按了「今天休息」的
   streak: number; // 目前連續天數
   settledYesterday: boolean;
+  elder?: boolean; // 長輩版：不用「系統」「獵人」「任務」這些遊戲用語
 }
 
 const OPENERS = [
@@ -43,7 +45,38 @@ const OPENERS = [
   '一步一步，走完 66 天。',
 ];
 
+const OPENERS_ELDER = [
+  '新的一天，慢慢來就好。',
+  '動一動，今天也精神好。',
+  '記得喝水、曬曬太陽。',
+  '做一項也很好，不用急。',
+  '每天一點點，身體會記得。',
+  '找個人一起動，更有趣。',
+  '今天也照顧一下自己。',
+];
+
+function buildElderReminder(r: ReminderInput): { title: string; body: string } {
+  const title = r.day >= 1 ? `健運動・第 ${r.day} 天` : '健運動';
+  const left = Math.max(0, r.total - r.done - (r.rested ?? 0));
+  const opener = OPENERS_ELDER[((r.day % OPENERS_ELDER.length) + OPENERS_ELDER.length) % OPENERS_ELDER.length];
+  let body: string;
+  if (r.total === 0) body = `${opener}點進來挑幾個想做的活動吧。`;
+  else if (left === 0) body = r.rested ? '今天的活動都安排好了，好好休息一下。' : `今天的 ${r.total} 個活動都做完了，真厲害！`;
+  else body = `${opener}今天還有 ${left} 個活動可以做。`;
+  if (r.streak > 0) body += `已經連續 ${r.streak} 天了 🔥`;
+  return { title, body };
+}
+
+/** 測試通知（設定完、按「傳送測試通知」、管理員測試）：全部用長輩看得懂的話 */
+export const TEST_MESSAGE = { title: '健運動', body: '通知設定好了！以後會在您選的時間提醒您。' };
+
+/** 點通知要打開哪個網站：用 LINE 登入的人（uid 開頭 line:）在 dailyten，其他人在 rediscovery */
+export function appUrlOf(uid: string): string {
+  return uid.startsWith('line:') ? 'https://dailyten.web.app/' : 'https://rediscovery.web.app/';
+}
+
 export function buildReminder(r: ReminderInput): { title: string; body: string } {
+  if (r.elder) return buildElderReminder(r);
   const title = r.day >= 1 && r.day <= 66 ? `[系統] 第 ${r.day} 天 · 每日任務已發布` : '[系統] 每日任務已發布';
   const opener = OPENERS[((r.day % OPENERS.length) + OPENERS.length) % OPENERS.length];
   const left = Math.max(0, r.total - r.done);

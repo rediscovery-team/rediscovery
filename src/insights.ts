@@ -1,8 +1,9 @@
 // 洞察頁的計算（純函式，方便測試）
 import {
-  ATTRS, CHALLENGE_DAYS, addDays, completionRatio, dayNumber, daysBetween, weekDates,
+  ATTRS, CHALLENGE_DAYS, addDays, completionRatio, dayNumber, daysBetween, todayKey, weekDates,
   type Attr, type DayLog, type Quest, type Stats,
 } from './game.ts';
+import { fmt, hasFraction } from './data.ts';
 
 export const CHAPTERS = [
   { name: '黎明', from: 1 },
@@ -23,33 +24,62 @@ export function chapterIndex(day: number): number {
 
 export type DayMap = Record<string, DayLog>;
 
-interface DayStat { ratioSum: number; count: number; done: number; active: boolean }
+/** 算完成率要用到的活動資料；沒有 createdAt 的（例如已經拿掉的活動）只看那天有沒有紀錄 */
+export type QuestInfo = Pick<Quest, 'target'> & Partial<Pick<Quest, 'createdAt' | 'freqPerWeek'>>;
+export type QuestMap = Record<string, QuestInfo>;
 
-export function dayStat(day: DayLog | undefined, questById: Record<string, Pick<Quest, 'target'>>): DayStat {
-  const out: DayStat = { ratioSum: 0, count: 0, done: 0, active: false };
-  if (!day) return out;
-  for (const [id, e] of Object.entries(day.entries ?? {})) {
-    if (!e || e.status === 'pending') continue;
-    const r = completionRatio(questById[id] ?? { target: null }, e);
-    out.ratioSum += r;
-    out.count += 1;
-    if (r >= 1) out.done += 1;
-    if (r > 0) out.active = true;
+/** 時間 → 手機當地的日期（不能用 UTC：台灣早上 8 點前建立的活動會被算成前一天） */
+const dayOf = (ms: number) => todayKey(new Date(ms));
+
+/**
+ * 一段期間的成績。
+ * - plan：應該做幾次。每天做的活動一天算 1 次，一週 5 次的一天算 5/7 次
+ * - got：做了幾次（做一半算半次）；同一個活動最多算到 plan，多做不會補到別的活動
+ * 沒打開 App 的日子、今天還沒做的活動也算「應該做」，不然只做 1 項也會顯示 100%。
+ * 已經結算的日子，紀錄裡就有當天全部的活動，所以只看紀錄。
+ */
+function tally(dates: string[], days: DayMap, quests: QuestMap) {
+  const per = new Map<string, { got: number; plan: number }>();
+  let done = 0;
+  let activeDays = 0;
+  for (const d of dates) {
+    const day = days[d];
+    let active = false;
+    const add = (id: string, ratio: number) => {
+      const t = per.get(id) ?? { got: 0, plan: 0 };
+      t.got += ratio;
+      t.plan += (quests[id]?.freqPerWeek ?? 7) / 7;
+      per.set(id, t);
+      if (ratio >= 1) done += 1;
+      if (ratio > 0) active = true;
+    };
+    const handled = new Set<string>();
+    for (const [id, e] of Object.entries(day?.entries ?? {})) {
+      if (!e || e.status === 'pending') continue;
+      handled.add(id);
+      add(id, completionRatio(quests[id] ?? { target: null }, e));
+    }
+    if (!day?.settled) {
+      for (const [id, q] of Object.entries(quests)) {
+        if (handled.has(id) || !q.createdAt || dayOf(q.createdAt) > d) continue;
+        add(id, completionRatio(q, day?.entries?.[id]));
+      }
+    }
+    if (active) activeDays += 1;
   }
-  return out;
+  let got = 0;
+  let plan = 0;
+  for (const t of per.values()) {
+    got += Math.min(t.got, t.plan);
+    plan += t.plan;
+  }
+  return { done, activeDays, rate: plan ? got / plan : null };
 }
 
 export interface Bar { label: string; rate: number | null }
 
-function rateOf(dates: string[], days: DayMap, q: Record<string, Pick<Quest, 'target'>>): number | null {
-  let sum = 0;
-  let count = 0;
-  for (const d of dates) {
-    const s = dayStat(days[d], q);
-    sum += s.ratioSum;
-    count += s.count;
-  }
-  return count ? sum / count : null;
+function rateOf(dates: string[], days: DayMap, q: QuestMap): number | null {
+  return tally(dates, days, q).rate;
 }
 
 const WEEKDAY = ['一', '二', '三', '四', '五', '六', '日'];
@@ -64,7 +94,10 @@ export function rangeDates(range: Range, start: string, today: string): string[]
   return n < 0 ? [] : Array.from({ length: n + 1 }, (_, i) => addDays(first, i));
 }
 
-export function bars(range: Range, start: string, today: string, days: DayMap, q: Record<string, Pick<Quest, 'target'>>): Bar[] {
+/** 「全部」最多畫最近 12 週，再多手機上會擠在一起看不清楚 */
+export const MAX_BARS = 12;
+
+export function bars(range: Range, start: string, today: string, days: DayMap, q: QuestMap): Bar[] {
   if (range === 'week') {
     return weekDates(today).map((d, i) => ({
       label: WEEKDAY[i],
@@ -73,7 +106,7 @@ export function bars(range: Range, start: string, today: string, days: DayMap, q
   }
   // 以挑戰週次分組：W1 = 第 1–7 天
   const lastWeek = Math.floor((dayNumber(start, today) - 1) / 7);
-  const firstWeek = range === 'month' ? Math.max(0, lastWeek - 3) : 0;
+  const firstWeek = Math.max(0, lastWeek - (range === 'month' ? 4 : MAX_BARS) + 1);
   const out: Bar[] = [];
   for (let w = firstWeek; w <= lastWeek; w++) {
     const dates = Array.from({ length: 7 }, (_, i) => addDays(start, w * 7 + i)).filter((d) => d <= today);
@@ -82,40 +115,37 @@ export function bars(range: Range, start: string, today: string, days: DayMap, q
   return out;
 }
 
-export function summary(dates: string[], days: DayMap, q: Record<string, Pick<Quest, 'target'>>) {
-  let done = 0;
-  let active = 0;
-  let sum = 0;
-  let count = 0;
-  for (const d of dates) {
-    const s = dayStat(days[d], q);
-    done += s.done;
-    if (s.active) active += 1;
-    sum += s.ratioSum;
-    count += s.count;
-  }
+export function summary(dates: string[], days: DayMap, q: QuestMap) {
+  const t = tally(dates, days, q);
   return {
-    done,
-    activeDays: active,
-    perDay: dates.length ? done / dates.length : 0,
-    rate: count ? sum / count : 0,
+    done: t.done,
+    activeDays: t.activeDays,
+    perDay: dates.length ? t.done / dates.length : 0,
+    rate: t.rate ?? 0,
   };
 }
 
-/** 每個習慣的完成率：完成次數 ÷ 依每週次數推算的應做次數 */
+/**
+ * 每個習慣的完成率：完成次數 ÷ 依每週次數推算的應做次數。
+ * recent：上次照建議調整之後的完成率（沒調整過就和 rate 一樣），給「建議」用
+ */
 export function habitRates(quests: Quest[], days: DayMap, start: string, today: string) {
-  const dates = Object.keys(days);
-  return quests.map((q) => {
-    const created = new Date(q.createdAt).toISOString().slice(0, 10);
-    const from = created > start ? created : start;
+  const count = (q: Quest, from: string) => {
     const elapsed = Math.max(1, daysBetween(from, today) + 1);
     const expected = Math.max(1, Math.round((q.freqPerWeek / 7) * elapsed));
     let done = 0;
-    for (const d of dates) {
+    for (const d of Object.keys(days)) {
       if (d < from || d > today) continue;
       if (completionRatio(q, days[d]?.entries?.[q.id]) >= 1) done += 1;
     }
-    return { quest: q, done, expected, rate: Math.min(1, done / expected) };
+    return { done, expected, rate: Math.min(1, done / expected) };
+  };
+  return quests.map((q) => {
+    const created = dayOf(q.createdAt);
+    const from = created > start ? created : start;
+    const all = count(q, from);
+    const adjusted = q.adjustedAt ? dayOf(q.adjustedAt) : '';
+    return { quest: q, ...all, recent: adjusted > from ? count(q, adjusted).rate : all.rate };
   });
 }
 
@@ -175,7 +205,7 @@ export interface HabitCompare {
 
 /** 數量型任務比較平均完成量，打勾型比較完成率；資料少於 8 天回傳 null */
 export function habitFirstVsNow(q: Quest, days: DayMap, today: string): HabitCompare | null {
-  const created = new Date(q.createdAt).toISOString().slice(0, 10);
+  const created = dayOf(q.createdAt);
   const recorded = Object.keys(days)
     .filter((d) => d >= created && d <= today && days[d]?.entries?.[q.id] && days[d].entries[q.id].status !== 'pending')
     .sort();
@@ -209,30 +239,38 @@ export interface Suggestion {
  * - 做了 10 天以上、完成率 < 40% → 減量（降低每週次數或目標量）
  * - 做了 14 天以上、完成率 ≥ 90% → 加量（提高目標量或難度）
  * - 某個屬性沒有任何任務 → 建議新增
+ * 固定活動（運動、伸展、本週挑戰）大家都一樣，不能改，所以不給建議。
+ * 照建議調整過（adjustedAt）就從那天重新算，不會馬上又叫人再改一次。
  */
 export function planSuggestions(
-  rates: { quest: Quest; rate: number; expected: number }[],
+  rates: { quest: Quest; rate: number; expected: number; recent?: number }[],
   today: string,
 ): Suggestion[] {
   const out: Suggestion[] = [];
-  for (const { quest: q, rate } of rates) {
-    const created = new Date(q.createdAt).toISOString().slice(0, 10);
-    const age = daysBetween(created, today) + 1;
+  for (const { quest: q, rate: total, recent } of rates) {
+    if (q.fixed) continue;
+    const rate = recent ?? total;
+    const pct = `${Math.round(rate * 100)}%`;
+    const age = daysBetween(dayOf(Math.max(q.createdAt, q.adjustedAt ?? 0)), today) + 1;
+    const round = (n: number) => (hasFraction(q.unit) ? Math.round(n * 4) / 4 : Math.round(n));
+    const show = (n: number) => `${fmt(n)} ${q.unit}`.trim();
     if (age >= 10 && rate < 0.4) {
       if (q.target && q.target > 1) {
-        const t = Math.max(1, Math.round(q.target * 0.7 * 4) / 4);
-        out.push({ kind: 'reduce', questId: q.id, patch: { target: t }, text: `「${q.title}」完成率 ${Math.round(rate * 100)}%，建議把目標從 ${q.target}${q.unit} 降到 ${t}${q.unit}，先求做到。` });
+        const t = Math.max(1, round(q.target * 0.7));
+        out.push({ kind: 'reduce', questId: q.id, patch: { target: t }, text: `「${q.title}」完成率 ${pct}，建議把目標從 ${show(q.target)} 降到 ${show(t)}，先求做到。` });
       } else if (q.freqPerWeek > 2) {
         const f = Math.max(2, q.freqPerWeek - 2);
-        out.push({ kind: 'reduce', questId: q.id, patch: { freqPerWeek: f }, text: `「${q.title}」完成率 ${Math.round(rate * 100)}%，建議把每週 ${q.freqPerWeek} 次改成 ${f} 次。` });
+        out.push({ kind: 'reduce', questId: q.id, patch: { freqPerWeek: f }, text: `「${q.title}」完成率 ${pct}，建議把每週 ${q.freqPerWeek} 次改成 ${f} 次。` });
       }
     } else if (age >= 14 && rate >= 0.9) {
       if (q.target) {
-        const t = Math.round(q.target * 1.2 * 4) / 4;
-        out.push({ kind: 'increase', questId: q.id, patch: { target: t }, text: `「${q.title}」完成率 ${Math.round(rate * 100)}%，可以挑戰把目標從 ${q.target}${q.unit} 提高到 ${t}${q.unit}。` });
+        // 喝水不建議再加：活動說明寫的就是一天 6–8 杯，不要叫長輩越喝越多
+        if (/水/.test(q.title)) continue;
+        const t = Math.max(round(q.target * 1.2), q.target + (hasFraction(q.unit) ? 0.25 : 1));
+        out.push({ kind: 'increase', questId: q.id, patch: { target: t }, text: `「${q.title}」完成率 ${pct}，可以試試把目標從 ${show(q.target)} 提高到 ${show(t)}。` });
       } else if (q.difficulty !== 'hard') {
         const d = q.difficulty === 'easy' ? 'medium' : 'hard';
-        out.push({ kind: 'increase', questId: q.id, patch: { difficulty: d }, text: `「${q.title}」已經很穩定（${Math.round(rate * 100)}%），把難度調高，獲得更多 XP。` });
+        out.push({ kind: 'increase', questId: q.id, patch: { difficulty: d }, text: `「${q.title}」已經很穩定（${pct}），可以把難度調高，拿到更多活力值。` });
       }
     }
   }

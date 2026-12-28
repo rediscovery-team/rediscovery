@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { ARTICLES, CATEGORIES, articlesIn, type Article, type Category } from '../library';
 
 export default function Library({ onBack }: { onBack: () => void }) {
   const [cat, setCat] = useState<Category | null>(null);
   const [art, setArt] = useState<Article | null>(null);
+  // 打開文章、換分類都從最上面開始看
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [cat, art]);
 
   if (art) {
     return (

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
 import { db } from '../firebase';
+import { friendlyError, queued } from '../net';
 import { updateProfile } from '../store';
 import { Modal } from './ui';
 
@@ -12,6 +13,7 @@ export default function Feedback({ uid, onClose }: { uid: string; onClose: () =>
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
 
   async function close() {
     await updateProfile(uid, { feedbackAt: Date.now() }).catch(() => {});
@@ -20,35 +22,37 @@ export default function Feedback({ uid, onClose }: { uid: string; onClose: () =>
 
   async function send() {
     setBusy(true);
+    setError('');
     try {
-      await addDoc(collection(db, 'feedback'), {
+      // 沒網路時會先存在手機裡，連上網路後自動送出，不用一直停在這裡等
+      await queued(addDoc(collection(db, 'feedback'), {
         uid,
         rating,
         text: text.trim().slice(0, 1000),
         at: Date.now(),
         ua: navigator.userAgent.slice(0, 200),
-      });
+      }).then(() => {}));
       await updateProfile(uid, { feedbackAt: Date.now() });
       setDone(true);
-    } catch {
-      alert('送出失敗，請檢查網路後再試一次');
+    } catch (e) {
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal onClose={close} title="系統詢問">
+    <Modal onClose={close} title="想聽聽您的意見">
       {done ? (
         <div className="stack" style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 40 }}>🙏</div>
-          <div style={{ fontWeight: 700 }}>收到了，謝謝你！</div>
-          <div className="small muted">你的意見會直接影響下一次更新。</div>
+          <div style={{ fontWeight: 700 }}>收到了，謝謝您！</div>
+          <div className="small muted">您的意見會讓下一次更新更好用。</div>
           <button className="btn primary block" onClick={onClose}>確認</button>
         </div>
       ) : (
         <div className="stack" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>你喜歡使用健運動嗎？</div>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>您喜歡使用健運動嗎？</div>
           <div className="stars" role="radiogroup" aria-label="評分">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} role="radio" aria-checked={rating === n} aria-label={`${n} 顆星`} className={n <= rating ? 'on' : ''} onClick={() => setRating(n)}>
@@ -61,7 +65,8 @@ export default function Feedback({ uid, onClose }: { uid: string; onClose: () =>
             className="input" rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
             placeholder="哪裡好用？哪裡卡卡的？想要什麼功能？（選填）" style={{ resize: 'vertical' }}
           />
-          <button className="btn primary block" disabled={!rating || busy} onClick={send}>送出</button>
+          {error && <div className="error">{error}</div>}
+          <button className="btn primary block" disabled={!rating || busy} onClick={send}>{busy ? '送出中…' : '送出'}</button>
           <button className="btn ghost block" onClick={close}>下次再說</button>
         </div>
       )}

@@ -16,5 +16,8 @@ test('health library articles are well formed', () => {
     for (const v of a.videos ?? []) assert.match(v.youtubeId, /^[\w-]{11}$/, `${a.id} bad youtube id`);
   }
   assert.ok(ARTICLES.every((a) => !a.draft));
-  assert.ok(articlesIn('care').length >= 1);
+  // 每個分類至少一篇，長輩點進去才不會是空的（2026-12-24）
+  for (const c of CATEGORIES) assert.ok(articlesIn(c.id).length >= 1, `${c.id} is empty`);
+  // 看得到的文章都要附資料來源
+  for (const a of ARTICLES) assert.ok((a.sources ?? []).length >= 1, `${a.id} has no source`);
 });

@@ -4,6 +4,8 @@ import { updateProfile } from '../store';
 import { disablePush, enablePush, pushState, testNotification, type PushState } from '../push';
 import { DEFAULT_HOUR, DEFAULT_TZ, REMINDER_HOURS } from '../reminder';
 import { platform } from '../homeIcon';
+import { friendlyError, withTimeout } from '../net';
+import { IS_DAILYTEN } from '../site';
 
 const HELP: Partial<Record<PushState, string>> = {
   'in-app': '你正在 LINE／Facebook 等 App 的內建瀏覽器裡，這裡收不到通知。請點右上角「⋯」→「用瀏覽器開啟」。',
@@ -32,7 +34,7 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
     try {
       await fn();
     } catch (e) {
-      setMsg(`發生錯誤：${(e as Error).message}`);
+      setMsg(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -40,7 +42,7 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
 
   const turnOn = () =>
     run(async () => {
-      const s = await enablePush(uid);
+      const s = await withTimeout(enablePush(uid), 20_000);
       setState(s);
       if (s === 'on') {
         await updateProfile(uid, {
@@ -58,15 +60,25 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
       await disablePush(uid);
       await updateProfile(uid, { reminderOn: false });
       setState(await pushState());
-      setMsg('已關閉這台裝置的每日提醒。');
+      setMsg('已關閉每日提醒。');
     });
 
   const on = state === 'on' && profile.reminderOn !== false;
 
+  // LINE 裡面（MINI App）收不到網頁通知，提醒由官方帳號傳，這裡沒有東西可以設定
+  if (IS_DAILYTEN && state === 'in-app') {
+    return (
+      <div className="stack">
+        <div style={{ fontWeight: 700, marginTop: 4 }}>每日提醒</div>
+        <div className="small muted">您是在 LINE 裡面打開的，提醒由 LINE 官方帳號傳給您，這裡不用設定。</div>
+      </div>
+    );
+  }
+
   return (
     <div className="stack">
       <div style={{ fontWeight: 700, marginTop: 4 }}>每日提醒</div>
-      <div className="small muted">每天固定時間在鎖定畫面提醒你今天的任務、連續天數；早上 9 點另外提醒你運動。</div>
+      <div className="small muted">每天固定時間提醒您今天的活動；早上 9 點另外提醒您運動。</div>
 
       {state && HELP[state] && <div className="error" style={{ lineHeight: 1.6 }}>{HELP[state]}</div>}
 
@@ -107,7 +119,7 @@ export default function ReminderSettings({ uid, profile }: { uid: string; profil
         <label className="row between" style={{ cursor: 'pointer' }}>
           <span>
             <b>早上 9 點運動提醒</b>
-            <span className="small muted" style={{ display: 'block' }}>每天 09:00 提醒你記得運動</span>
+            <span className="small muted" style={{ display: 'block' }}>每天 09:00 提醒您記得運動</span>
           </span>
           <input
             type="checkbox"

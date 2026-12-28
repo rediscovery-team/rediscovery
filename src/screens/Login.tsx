@@ -5,21 +5,31 @@ import {
 import { auth, googleProvider } from '../firebase';
 import { currentStyle } from '../theme';
 import { IS_DAILYTEN } from '../site';
-import { lineLogin, lineSignInIfReady } from '../line';
+import { lineLogin, lineSignInIfReady, signedOut } from '../line';
+import { isOffline } from '../net';
 
 const ERRORS: Record<string, string> = {
   'auth/invalid-credential': 'Email 或密碼不正確',
+  'auth/wrong-password': 'Email 或密碼不正確',
+  'auth/user-not-found': 'Email 或密碼不正確。還沒有帳號的話，請按下面的「註冊」',
+  'auth/missing-password': '請輸入密碼',
+  'auth/user-disabled': '這個帳號已經停用，請聯絡工作人員',
   'auth/invalid-email': 'Email 格式不正確',
   'auth/email-already-in-use': '這個 Email 已經註冊過了，請直接登入',
   'auth/weak-password': '密碼至少要 6 個字元',
   'auth/too-many-requests': '嘗試太多次了，請稍後再試',
   'auth/popup-closed-by-user': '登入視窗被關閉了',
+  'auth/cancelled-popup-request': '登入視窗被關閉了',
   'auth/unauthorized-domain': '這個網址還沒加入 Firebase 允許的網域',
 };
 
+const OFFLINE = '網路連不上，請檢查網路後再試一次';
+
 function message(e: unknown) {
   const code = (e as { code?: string })?.code ?? '';
-  return ERRORS[code] ?? `發生錯誤，請再試一次（${code || '未知錯誤'}）`;
+  if (ERRORS[code]) return ERRORS[code];
+  if (isOffline(e)) return OFFLINE;
+  return `發生錯誤，請再試一次（${code || '未知錯誤'}）`;
 }
 
 // LINE、Facebook、Instagram 等 App 內建瀏覽器，Google 不允許在裡面登入
@@ -38,10 +48,11 @@ export default function Login() {
 
 /** dailyten.web.app：只用 LINE 登入（LINE MINI App 裡打開會自動登入） */
 function LineLoginScreen() {
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(() => !signedOut.get()); // 剛登出就停在這一頁，不要又自動登入
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (signedOut.get()) return;
     lineSignInIfReady()
       .catch((e) => setError(lineMessage(e)))
       .finally(() => setBusy(false));
@@ -50,7 +61,10 @@ function LineLoginScreen() {
   async function start() {
     setBusy(true);
     setError('');
+    signedOut.set(false);
     try {
+      // LINE 已經登入的話（在 LINE 裡打開、或剛剛只是連線失敗），直接再試一次就好，不用再跳一次 LINE 登入頁
+      if (await lineSignInIfReady()) return;
       await lineLogin();
     } catch (e) {
       setError(lineMessage(e));
@@ -84,6 +98,8 @@ function LineLoginScreen() {
 function lineMessage(e: unknown) {
   const code = (e as { code?: string })?.code ?? '';
   if (code === 'line/no-liff-id') return 'LINE 登入還在設定中，請稍後再試';
+  if (code === 'line/reopen') return '請先關掉這個畫面，再從 LINE 打開一次';
+  if (isOffline(e)) return OFFLINE;
   if (code.startsWith('functions/')) return 'LINE 登入暫時有問題，請再按一次「用 LINE 登入」';
   return `LINE 登入失敗，請再試一次（${code || (e as Error)?.message || '未知錯誤'}）`;
 }

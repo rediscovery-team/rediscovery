@@ -23,6 +23,15 @@ export function initLiff(): Promise<Liff> {
   return liffPromise;
 }
 
+const flag = (key: string) => ({
+  get: () => { try { return sessionStorage.getItem(key) === '1'; } catch { return false; } },
+  set: (on: boolean) => { try { if (on) sessionStorage.setItem(key, '1'); else sessionStorage.removeItem(key); } catch { /* ignore */ } },
+});
+/** 剛按過登出：在 LINE 裡（MINI App）LINE 會一直是登入的，不記下來就會馬上又自動登入。關掉 App 再打開會重新自動登入 */
+export const signedOut = flag('lineSignedOut');
+/** 為了換新的 ID token 已經重新整理過一次，不要一直重來 */
+const reloaded = flag('lineReloaded');
+
 /** 已經登入 LINE（MINI App 裡、或剛從 LINE 登入頁回來）就直接換成 Firebase 登入；否則回傳 false */
 export async function lineSignInIfReady(): Promise<boolean> {
   const liff = await initLiff();
@@ -33,10 +42,19 @@ export async function lineSignInIfReady(): Promise<boolean> {
     const call = httpsCallable<{ idToken: string }, { token: string }>(getFunctions(app, 'asia-east1'), 'lineLogin');
     const { data } = await call({ idToken });
     await signInWithCustomToken(auth, data.token);
+    reloaded.set(false);
     return true;
   } catch (e) {
-    // ID token 過期（LIFF 會留著舊的）：登出 LINE 讓下次重新拿
-    if ((e as { message?: string })?.message?.includes('expired')) liff.logout();
+    // ID token 只有 1 小時（LIFF 會留著舊的）：登出 LINE 才會重新拿
+    if ((e as { message?: string })?.message?.includes('expired')) {
+      liff.logout();
+      // 在 LINE 裡，重新載入時 liff.init() 會自動拿新的；一般瀏覽器則是按「用 LINE 登入」
+      if (liff.isInClient() && !reloaded.get()) {
+        reloaded.set(true);
+        location.reload();
+        return new Promise(() => {}); // 等畫面重新載入，先不要顯示錯誤
+      }
+    }
     throw e;
   }
 }
@@ -44,11 +62,14 @@ export async function lineSignInIfReady(): Promise<boolean> {
 /** 跳到 LINE 登入頁，登入完回到同一頁 */
 export async function lineLogin() {
   const liff = await initLiff();
+  // LINE 規定：LIFF 瀏覽器裡不能用 liff.login()，init 的時候就會自動登入（https://developers.line.biz/en/reference/liff/#login）
+  if (liff.isInClient()) throw Object.assign(new Error('no session in LINE'), { code: 'line/reopen' });
   liff.login({ redirectUri: window.location.href });
 }
 
 /** 登出：Firebase 和 LINE 都登出，不然回到登入頁又會自動登入 */
 export async function lineSignOut() {
+  signedOut.set(true);
   try {
     const liff = await initLiff();
     if (!liff.isInClient() && liff.isLoggedIn()) liff.logout();
@@ -77,8 +98,14 @@ export async function linkOaIfPending(): Promise<{ ok: boolean; recorded?: boole
   let token: string | null = null;
   try { token = sessionStorage.getItem(OA_LINK); } catch { /* ignore */ }
   if (!token) return null;
-  const call = httpsCallable<{ token: string }, { ok: boolean; recorded?: boolean }>(getFunctions(app, 'asia-east1'), 'linkLineOa');
-  const { data } = await call({ token });
+  // 先拿掉再送：綁定碼只能用一次，畫面重跑時才不會送第二次、顯示「已經用過」
   try { sessionStorage.removeItem(OA_LINK); } catch { /* ignore */ }
-  return data;
+  try {
+    const call = httpsCallable<{ token: string }, { ok: boolean; recorded?: boolean }>(getFunctions(app, 'asia-east1'), 'linkLineOa');
+    const { data } = await call({ token });
+    return data;
+  } catch (e) {
+    try { sessionStorage.setItem(OA_LINK, token); } catch { /* ignore */ } // 沒送成功，下次打開再試
+    throw e;
+  }
 }

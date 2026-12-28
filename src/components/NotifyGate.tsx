@@ -8,6 +8,7 @@ import { updateProfile } from '../store';
 import { enablePush, pushState, testNotification, type PushState } from '../push';
 import { DEFAULT_HOUR, DEFAULT_TZ } from '../reminder';
 import { platform } from '../homeIcon';
+import { friendlyError, withTimeout } from '../net';
 import { IS_DAILYTEN } from '../site';
 
 /** 需不需要擋住畫面：只有長輩版、手機、還沒開通知、沒有自己關掉提醒 */
@@ -73,6 +74,7 @@ export default function NotifyGate({ uid, profile, state, onState }: {
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
   const [done, setDone] = useState(false);
+  const [stuck, setStuck] = useState(false); // 開啟失敗或等太久：讓人可以先跳過，不要永遠卡在這一頁
   const os = platform();
 
   // 從手機設定改完回來時，自動再檢查一次
@@ -85,8 +87,9 @@ export default function NotifyGate({ uid, profile, state, onState }: {
   async function turnOn() {
     setBusy(true);
     setErr('');
+    const slow = setTimeout(() => setStuck(true), 10_000);
     try {
-      const s = await enablePush(uid);
+      const s = await withTimeout(enablePush(uid), 25_000);
       if (s === 'on') {
         await updateProfile(uid, {
           reminderOn: true,
@@ -99,8 +102,10 @@ export default function NotifyGate({ uid, profile, state, onState }: {
         onState(s);
       }
     } catch (e) {
-      setErr(`沒有成功：${(e as Error).message}。請再按一次。`);
+      setErr(`${friendlyError(e)}。還是不行的話，可以先跳過，之後到「設定」再打開。`);
+      setStuck(true);
     } finally {
+      clearTimeout(slow);
       setBusy(false);
     }
   }
@@ -241,7 +246,7 @@ export default function NotifyGate({ uid, profile, state, onState }: {
         <h2 className="gate-title">{title}</h2>
         {body}
         {err && <div className="error">{err}</div>}
-        {skippable && <button className="btn ghost sm" onClick={() => onState('on')}>先跳過</button>}
+        {(skippable || (stuck && !done)) && <button className="btn ghost sm" onClick={() => onState('on')}>先跳過</button>}
       </div>
     </div>
   );
