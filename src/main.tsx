@@ -7,6 +7,7 @@ import { startMonitor } from './monitor';
 import { applyElderLabels, isElder } from './elder';
 import { IS_DAILYTEN } from './site';
 import { captureOaLink } from './line';
+import { captureHeroLink } from './heroLink';
 
 // 從 LINE 聊天室點開：自動改用手機預設瀏覽器（LINE 支援 openExternalBrowser=1），
 // 因為 Google 登入、通知、加到桌面在 LINE 裡都不能用。只跳一次，不會一直重新整理。
@@ -19,6 +20,8 @@ if (/Line\//i.test(navigator.userAgent) && !/LIFF/.test(navigator.userAgent) && 
 
 // dailyten：官方帳號給的綁定連結（?link=…），登入後在 Home 配對
 if (IS_DAILYTEN) captureOaLink();
+// 官方帳號「英雄榜」按鈕（?go=hero）：登入後直接打開英雄榜
+captureHeroLink();
 
 // 長輩模式：開啟時換成長輩版的屬性名稱
 applyElderLabels(isElder());

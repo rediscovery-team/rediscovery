@@ -38,6 +38,7 @@ import NotifyGate, { needsNotifyGate } from '../components/NotifyGate';
 import { BottomNav, Modal, type NavKey } from '../components/ui';
 import Season, { type SeasonView } from './Season';
 import Friends, { pendingInvite } from './Friends';
+import { clearHero, wantsHero } from '../heroLink';
 import Shop from './Shop';
 import Inbox, { unreadCount } from '../components/Inbox';
 import { syncSeason, useInbox } from '../store';
@@ -70,8 +71,9 @@ function firstLook(uid: string, date: string): boolean {
 export default function Home({ uid, profile }: { uid: string; profile: Profile }) {
   const today = useToday();
   const online = useOnline();
-  const [nav, setNav] = useState<NavKey>(() => (pendingInvite() ? 'friends' : 'quests'));
+  const [nav, setNav] = useState<NavKey>(() => (pendingInvite() ? 'friends' : wantsHero() ? 'season' : 'quests'));
   const [seasonView, setSeasonView] = useState<SeasonView>('season');
+  useEffect(clearHero, []); // 只有從連結進來的這一次直接打開英雄榜
   const [inbox, setInbox] = useState(false);
   // 「伸展（放鬆）」卡上的「相關影片可參考這裡」→ 切到教練頁（Tools 會直接打開運動頁的放鬆影片）
   useEffect(() => {
