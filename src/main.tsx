@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import './elder.css';
+import './touch.css';
+import { startTouch } from './touch';
 import { startMonitor } from './monitor';
 import { applyElderLabels, isElder } from './elder';
 import { IS_DAILYTEN } from './site';
@@ -27,6 +29,8 @@ captureHeroLink();
 applyElderLabels(isElder());
 
 startMonitor();
+// 按鈕的聲音、震動、彈動
+startTouch();
 
 
 // Service Worker：推播＋離線快取（每次打開都會檢查有沒有新版）

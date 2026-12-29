@@ -12,9 +12,15 @@ export const AMBIENCES: { id: Ambience; name: string; desc: string }[] = [
 let ctx: AudioContext | null = null;
 let current: { stop: () => void } | null = null;
 
-function audio(): AudioContext {
+let idle: ReturnType<typeof setTimeout> | undefined;
+
+/** 全 App 共用一個 AudioContext（iPhone 開太多個會沒聲音）；30 秒沒聲音就先休眠，省電 */
+export function audio(): AudioContext {
   if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  if (ctx.state === 'suspended') void ctx.resume();
+  // iPhone 接完電話後狀態是 interrupted，也要叫醒
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  clearTimeout(idle);
+  idle = setTimeout(() => { if (!current) ctx?.suspend().catch(() => {}); }, 30_000);
   return ctx;
 }
 
@@ -73,8 +79,12 @@ export function stopAmbience() {
   current = null;
 }
 
+/** 上次播結束提示音的時間：接著跳出的獎勵視窗就不再響一次 */
+export let chimedAt = 0;
+
 /** 結束提示音 */
 export function chime() {
+  chimedAt = Date.now();
   const c = audio();
   [660, 880, 1320].forEach((f, i) => {
     const o = c.createOscillator();

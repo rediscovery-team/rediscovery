@@ -2,6 +2,7 @@ import { ATTR_LABEL, DIFFICULTY_LABEL, completionRatio, liveQuestState, type Day
 import { fmt } from '../data';
 import { useRef, useState, type TouchEvent } from 'react';
 import QuestArt from './QuestArt';
+import Haptic from './Haptic';
 import { CHALLENGE_TITLE, RELAX_TITLE, isElder, openRelaxVideos } from '../elder';
 
 const OPEN = -150; // 左滑後停住的位置（露出「部分完成／跳過」）
@@ -17,6 +18,7 @@ interface Props {
   isToday: boolean;
   locked: boolean;
   saving: boolean; // 正在存，先不能再按
+  pop?: boolean; // 剛打勾成功，勾勾彈一下
   onCheck: (tap?: Tap) => void;
   onPartial: (tap?: Tap) => void;
   onSkip: (tap?: Tap) => void;
@@ -24,7 +26,7 @@ interface Props {
   onEdit: () => void;
 }
 
-export default function QuestCard({ quest, entry, date, isToday, locked, saving, onCheck, onPartial, onSkip, onUndo, onEdit }: Props) {
+export default function QuestCard({ quest, entry, date, isToday, locked, saving, pop, onCheck, onPartial, onSkip, onUndo, onEdit }: Props) {
   const ratio = completionRatio(quest, entry);
   const status = ratio >= 1 ? 'done' : entry?.status ?? 'pending';
   const attr = ATTR_LABEL[quest.attr];
@@ -37,6 +39,9 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
     skip: progress > 0 ? '今天就到這裡' : elder ? '今天休息' : '跳過',
     undo: elder ? '按錯了，改回還沒做' : '復原', edit: elder ? '修改' : '編輯',
   };
+
+  // 打勾、取消的聲音在 Home 的 mark() 播（真的有記到才響）；數量型只是打開視窗，用一般的按鍵聲
+  const checkSfx = status === 'pending' && quest.target ? 'tap' : 'none';
 
   // 長輩版：不常用的按鈕（做了一點、今天休息、修改）收在「更多」裡，卡片只留打勾
   const [more, setMore] = useState(false);
@@ -88,8 +93,8 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
         <div className="swipe-under" aria-hidden={dx === 0}>
           <span className="swipe-done" style={{ opacity: dx > 0 ? Math.min(1, dx / DONE) : 0 }}>✓ 完成</span>
           <span className="grow" />
-          {!quest.target && <button className="swipe-btn partial" tabIndex={dx < 0 ? 0 : -1} onClick={close(onPartial)}>{L.partial}</button>}
-          <button className="swipe-btn skip" tabIndex={dx < 0 ? 0 : -1} onClick={close(onSkip)}>{L.skip}</button>
+          {!quest.target && <button className="swipe-btn partial" tabIndex={dx < 0 ? 0 : -1} data-sfx="none" onClick={close(onPartial)}>{L.partial}</button>}
+          <button className="swipe-btn skip" tabIndex={dx < 0 ? 0 : -1} data-sfx="none" onClick={close(onSkip)}>{L.skip}</button>
         </div>
       )}
     <article
@@ -146,8 +151,10 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
             {status === 'partial' && !quest.target && <span>{L.partial}</span>}
           </div>
         </div>
+        <Haptic onTap={status === 'pending' ? onCheck : onUndo} disabled={locked || saving} sfx={checkSfx}>
         <button
-          className={`check ${status === 'done' ? 'done' : ''}`}
+          className={`check ${status === 'done' ? 'done' : ''} ${pop && status === 'done' ? 'pop' : ''}`}
+          data-sfx={checkSfx}
           onClick={status === 'pending' ? onCheck : onUndo}
           disabled={locked || saving}
           aria-busy={saving}
@@ -155,6 +162,7 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
         >
           {saving ? '…' : status === 'done' ? '✓' : status === 'skipped' ? '—' : status === 'partial' ? '½' : quest.target ? '+' : '✓'}
         </button>
+        </Haptic>
       </div>
 
       {quest.target && (!elder || progress > 0) ? <div className="quest-progress"><i style={{ width: `${ratio * 100}%` }} /></div> : null}
@@ -166,11 +174,11 @@ export default function QuestCard({ quest, entry, date, isToday, locked, saving,
         <div className="quest-actions">
           {status === 'pending' ? (
             <>
-              {!quest.target && <button className="btn ghost sm" disabled={saving} onClick={onPartial}>{L.partial}</button>}
-              <button className="btn ghost sm" disabled={saving} onClick={onSkip}>{L.skip}</button>
+              {!quest.target && <button className="btn ghost sm" disabled={saving} data-sfx="none" onClick={onPartial}>{L.partial}</button>}
+              <button className="btn ghost sm" disabled={saving} data-sfx="none" onClick={onSkip}>{L.skip}</button>
             </>
           ) : (
-            <button className="btn ghost sm" disabled={saving} onClick={onUndo}>{L.undo}</button>
+            <button className="btn ghost sm" disabled={saving} data-sfx="none" onClick={onUndo}>{L.undo}</button>
           )}
           <span className="grow" />
           {!quest.fixed && <button className="btn ghost sm" onClick={onEdit} aria-label={`${L.edit} ${quest.title}`}>{L.edit}</button>}
