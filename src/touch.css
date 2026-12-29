@@ -1,0 +1,26 @@
+/* 按鈕按下去的動態（WBS 2.17）。顏色、圓角、陰影歸 elder.css，這裡只管「動」 */
+button, a, summary, .choice { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { transition: transform 0.12s ease-out, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, filter 0.12s; }
+button:not(:disabled):active, a.btn:active { transform: scale(0.97); filter: brightness(0.95); }
+.icon-btn:not(:disabled):active, .check:not(:disabled):active, .stepper button:not(:disabled):active,
+.hap:active > .check:not(:disabled) { transform: scale(0.9); filter: brightness(0.95); }
+.bottom-nav button b { transition: transform 0.15s ease-out; }
+.bottom-nav button:active b, .hap:active > button b { transform: scale(0.85); }
+
+/* 打勾成功：彈一下，外圈散開 */
+.check.pop { position: relative; animation: check-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.check.pop::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 4px solid var(--ok); animation: check-ring 0.6s ease-out forwards; pointer-events: none; }
+@keyframes check-pop { 0% { transform: scale(0.7); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes check-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.7); opacity: 0; } }
+
+/* iPhone 的震動：看不見的原生開關蓋在按鈕上，手指按到它，系統就會輕震一下 */
+.hap { position: relative; display: inline-grid; flex: none; }
+.bottom-nav .hap { flex: 1; display: grid; }
+.hap-switch { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active, a.btn:active, .check:not(:disabled):active, .hap:active > .check:not(:disabled),
+  .bottom-nav button:active b, .hap:active > button b { transform: none; }
+  .check.pop, .check.pop::after { animation: none; }
+  .check.pop::after { display: none; }
+}

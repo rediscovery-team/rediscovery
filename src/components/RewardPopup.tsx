@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { isElder } from '../elder';
+import { feedback } from '../touch';
 import { ATTRS, ATTR_LABEL, levelInfo } from '../game';
 import type { Reward } from '../store';
 import { Modal } from './ui';
@@ -7,6 +9,7 @@ import RankUp from './RankUp';
 export default function RewardPopup({ title, reward, onClose, note }: { title: string; reward: Reward; onClose: () => void; note?: string }) {
   const before = levelInfo(reward.xpBefore).level;
   const after = levelInfo(reward.xpAfter).level;
+  useEffect(() => { if (reward.xp > 0) feedback(after > before ? 'levelup' : 'reward'); }, []);
   const gains = ATTRS.filter((a) => (reward.statGains[a] ?? 0) > 0);
   return (
     <Modal onClose={onClose}>

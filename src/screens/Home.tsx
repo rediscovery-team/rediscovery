@@ -11,6 +11,8 @@ import {
   useAllQuests, useDay, type EntryResult, type SettleOutcome,
 } from '../store';
 import { useOnline, useToday } from '../live';
+import { feedback as touchFx } from '../touch';
+import TouchSettings from '../components/TouchSettings';
 import { friendlyError, withTimeout } from '../net';
 import { shareText } from '../share';
 import HomeIconPicker from '../components/HomeIconPicker';
@@ -198,6 +200,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
       .catch(() => {})
       .finally(() => { checking.current = false; });
   }, [uid, profile, loaded, allQuests]);
+  useEffect(() => { if (unlocked) touchFx('reward'); }, [unlocked]);
   const entries = useMemo(() => day?.entries ?? {}, [day]);
 
   // 每天第一次打開（或 App 開著跨過半夜）：把以前還沒結算的日子補上，並顯示「昨天的紀錄」。
@@ -248,7 +251,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   /** 活力值變了多少、有沒有升級 */
   function announce(r: EntryResult) {
     const level = levelInfo(r.xpAfter).level;
-    if (level > levelInfo(r.xpBefore).level) say(`+${r.xp} 活力值，升級了！現在是等級 ${level}`, 4500);
+    if (level > levelInfo(r.xpBefore).level) { say(`+${r.xp} 活力值，升級了！現在是等級 ${level}`, 4500); touchFx('levelup'); }
     else if (r.xp > 0) say(`+${r.xp} 活力值`);
     else if (r.xp < 0) say(`已收回 ${-r.xp} 活力值`);
   }
@@ -257,14 +260,29 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const savingIds = useRef(new Set<string>());
   const [saving, setSaving] = useState<string[]>([]);
+  const [popId, setPopId] = useState(''); // 剛打勾成功的活動，勾勾彈一下
+  useEffect(() => {
+    if (!popId) return;
+    const t = setTimeout(() => setPopId(''), 900);
+    return () => clearTimeout(t);
+  }, [popId]);
+  /** 按下去馬上給聲音和震動：做完、全部做完、記了一些、休息、取消 */
+  function markFx(q: Quest, entry: DayEntry | null) {
+    if (!entry || (entry.status === 'pending' && !entry.progress)) return touchFx('undo');
+    if (completionRatio(q, entry) < 1) return touchFx(entry.status === 'skipped' ? 'rest' : 'up');
+    const rest = shown.filter((x) => x.id !== q.id);
+    touchFx(rest.length > 0 && rest.every((x) => completionRatio(x, entries[x.id]) >= 1) ? 'reward' : 'done');
+  }
   /** 記錄一項活動（entry = null 是取消） */
   function mark(q: Quest, entry: DayEntry | null) {
     if (savingIds.current.has(q.id)) return; // 還在存，再按不算
     savingIds.current.add(q.id);
     setSaving([...savingIds.current]);
+    markFx(q, entry);
     const at = date;
     queue.current = queue.current
       .then(() => saveEntry(uid, at, quests, q.id, entry))
+      .then((r) => { if (entry && completionRatio(q, entry) >= 1) setPopId(q.id); return r; })
       .then((r) => (r.offline ? say(entry ? '已經記下來了，連上網路就會加分' : '已經取消了，連上網路後會更新活力值', 3500) : announce(r)))
       .catch((e) => say(friendlyError(e), 4500))
       .finally(() => { savingIds.current.delete(q.id); setSaving([...savingIds.current]); });
@@ -379,6 +397,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
         isToday={isToday}
         locked={!editable}
         saving={saving.includes(q.id)}
+        pop={popId === q.id}
         onCheck={steady(() => (q.target ? setCounting(q) : mark(q, { status: 'done' })))}
         onPartial={steady(() => mark(q, { status: 'partial' }))}
         // 已經做了一些才說要休息：留著做過的，不會把分數收回去
@@ -593,6 +612,7 @@ export default function Home({ uid, profile }: { uid: string; profile: Profile }
               </>
             )}
             <PersonalSettings uid={uid} profile={profile} />
+            <TouchSettings />
             <ReminderSettings uid={uid} profile={profile} />
             <button className="btn ghost block" onClick={() => { setSettings(false); setFeedback(true); }}>意見回饋</button>
             <button className="btn ghost block" onClick={() => { setSettings(false); setTour(true); }}>重看新手導覽</button>

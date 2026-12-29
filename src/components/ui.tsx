@@ -2,6 +2,7 @@ import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { avatarOf } from '../data';
 import { itemOf } from '../shop';
 import { isElder } from '../elder';
+import Haptic from './Haptic';
 
 export function Avatar({ id, size = 'lg', frame }: { id: string; size?: 'lg' | 'sm' | 'xs'; frame?: string }) {
   const a = avatarOf(id);
@@ -63,10 +64,12 @@ export function BottomNav({ value, onChange }: { value: NavKey; onChange: (k: Na
     <nav className="bottom-nav">
       <div className="inner">
         {items.map((n) => (
-          <button key={n.key} className={value === n.key ? 'on' : ''} onClick={() => onChange(n.key)}>
-            <b>{n.icon}</b>
-            {n.label}
-          </button>
+          <Haptic key={n.key} onTap={() => onChange(n.key)}>
+            <button className={value === n.key ? 'on' : ''} onClick={() => onChange(n.key)}>
+              <b>{n.icon}</b>
+              {n.label}
+            </button>
+          </Haptic>
         ))}
       </div>
     </nav>

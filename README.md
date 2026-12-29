@@ -72,6 +72,13 @@ VITE_EMULATOR=1 npm run dev
   - 換影片要改程式：放鬆影片在 `src/tools/elderMoves.ts`，本週挑戰在 `src/challenges.ts`。以前「管理員在 App 裡新增影片」的畫面 2026-12-21 起拿掉了（`src/videos.ts` 和 Firestore `videos/`、`admins/` 還在，目前沒有用到）
   - XP、升級、成就的計算跟中二版完全一樣
 
+## 按鈕回饋（聲音、震動、彈動，2026-12-29）
+
+- `src/touch.ts` 統一處理所有按鈕，不用每個按鈕自己接。要指定聲音就加 `data-sfx="done"` 等，`data-sfx="none"` 表示由程式自己呼叫 `feedback()`。
+- `src/touchSounds.ts`：10 種聲音的音符和安卓震動長度，用 Web Audio 即時產生；`src/touch.css`：按下去的動態。
+- 安卓：聲音＋震動。iPhone：聲音（手機開靜音就沒有）；Apple 不開放網頁震動，只有打勾和下方選單用原生開關輕震（`src/components/Haptic.tsx`，iOS 17.4 起）。電腦：只有聲音。
+- 設定 →「按鈕的聲音和震動」：關掉／小聲／清楚、震動開關，存在這台手機（localStorage `touchPrefs`）。
+
 ## 頁面
 
 - App：https://rediscovery.web.app
